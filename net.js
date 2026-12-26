@@ -7,17 +7,23 @@ function ymd(d){return ds(d).replace(/-/g,'');}
 function ymdP(s){return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8);}
 /* 인증키 없이는 한 번에 앞의 다섯 줄만 온다 */
 function neis(k,q){var u=NEIS+k+'?Type=json&pIndex=1&pSize=5',x;for(x in q)u+='&'+x+'='+encodeURIComponent(q[x]);return getJ(u).then(function(j){if(j[k])return{n:j[k][0].head[0].list_total_count,L:j[k][1].row};if(j.RESULT&&j.RESULT.CODE==='INFO-200')return{n:0,L:[]};throw new Error('neis');});}
-function schGet(c){var nc=c.nc,base={ATPT_OFCDC_SC_CODE:nc.o,SD_SCHUL_CODE:nc.s},m=now(),i,W=[];m=addD(m,-((m.getDay()+6)%7));
- for(i=0;i<4;i++)W.push([addD(m,i*7),addD(m,i*7+4)]);
- var meals=W.reduce(function(p,w){return p.then(function(o){return neis('mealServiceDietInfo',{ATPT_OFCDC_SC_CODE:nc.o,SD_SCHUL_CODE:nc.s,MMEAL_SC_CODE:'2',MLSV_FROM_YMD:ymd(w[0]),MLSV_TO_YMD:ymd(w[1])}).then(function(r){r.L.forEach(function(x){o[ymdP(x.MLSV_YMD)]=String(x.DDISH_NM).split(/<br\s*\/?>/).map(function(t){t=t.replace(/[<>"]/g,'').trim();var a=/\s*\(([\d.\s]+)\)\s*$/.exec(t);return(a?t.slice(0,a.index).trim()+'|'+a[1].replace(/\s/g,'').replace(/^\.|\.$/g,''):t).slice(0,60);}).filter(Boolean).slice(0,12);});return o;});});},Promise.resolve({}));
- return meals.then(function(M){var end=addD(now(),80),cal=[],vac=[],n=0,G=['ONE','TW','THREE','FR','FIV','SIX'];
-  function add(x){var d=ymdP(x.AA_YMD),t=String(x.EVENT_NM).replace(/[<>"]/g,'').trim().slice(0,40);if(/방학$/.test(t)&&x.SBTR_DD_SC_NM==='휴업일'){var v=vac[vac.length-1];if(v&&v.t===t&&(new Date(d)-new Date(v.b))/864e5<=15)v.b=d;else if(!v||v.t!==t||d>v.b)vac.push({a:d,b:d,t:t});return;}if(/토요휴업/.test(t)||x.SBTR_DD_SC_NM==='공휴일')return;
-   var g=[];G.forEach(function(k,i){if(x[k+'_GRADE_EVENT_YN']==='Y')g.push(i+1);});if(cal.some(function(e){return e.d===d&&e.t===t;}))return;cal.push(g.length&&g.length<6?{d:d,t:t,g:g}:{d:d,t:t});}
-  function step(from){if(++n>18||from>end)return Promise.resolve();return neis('SchoolSchedule',{ATPT_OFCDC_SC_CODE:nc.o,SD_SCHUL_CODE:nc.s,AA_FROM_YMD:ymd(from),AA_TO_YMD:ymd(end)}).then(function(r){r.L.forEach(add);if(r.n<=r.L.length)return;var l=new Date(ymdP(r.L[r.L.length-1].AA_YMD)+'T00:00:00'),f=new Date(ymdP(r.L[0].AA_YMD)+'T00:00:00');return step(l>f||r.L.length<5?(l>from?l:addD(l,1)):addD(l,1));});}
-  return step(new Date(now().getFullYear(),now().getMonth(),now().getDate())).then(function(){return{meal:M,cal:cal,vac:vac};});});}
-function schSync(force){if(DEMO)return;var seen=[];S.kids.forEach(function(k){var c=schOf(k.id);if(!c||!c.nc||seen.indexOf(c)>=0)return;seen.push(c);if(!force&&c.nc.at===ds(now()))return;if(c.busy)return;c.busy=1;schGet(c).then(function(r){delete c.busy;var k2;c.nc.at=ds(now());for(k2 in r.meal)c.meal[k2]=r.meal[k2];for(k2 in c.meal)if(k2<ds(addD(now(),-14)))delete c.meal[k2];
-  c.cal=(c.cal||[]).filter(function(e){return e.my&&e.d>=ds(addD(now(),-2));}).concat(r.cal);var old=(c.vac||[]).filter(function(v){return v.a<=ds(now())&&v.b>=ds(now())&&!r.vac.some(function(x){return x.a>=v.a&&x.a<=v.b;});});c.vac=r.vac.map(function(v){(c.vac||[]).forEach(function(o){if(o.t===v.t&&o.a<v.a&&o.b>=v.a)v.a=o.a;});return v;}).concat(old.filter(function(v){return!c.nc;}));
-  save();if(role&&!cur&&!quiz&&!$('#modal').className)render();if(force)toast('급식 '+Object.keys(r.meal).length+'일, 일정 '+r.cal.length+'개를 받았어요');},function(){delete c.busy;if(force)toast('학교 자료를 받지 못했어요. 잠시 뒤 다시 해 주세요');});});}
+/* 여러 요청을 다섯 개씩 함께 보낸다 */
+function pool(T,f){var i=0;function go(){if(i>=T.length)return Promise.resolve();return f(T[i++]).then(go);}return Promise.all([go(),go(),go(),go(),go()]);}
+function schGet(c,got){var nc=c.nc,m=now(),i,W=[],M={},R=[],end=addD(now(),84),t0=new Date(m.getFullYear(),m.getMonth(),m.getDate()),Z=[];m=addD(m,-((m.getDay()+6)%7));
+ for(i=0;i<4;i++)W.push([addD(m,i*7),addD(m,i*7+4)]);for(i=0;i<84;i+=4)Z.push([addD(t0,i),addD(t0,i+3)]);
+ function dishes(x){return String(x.DDISH_NM).split(/<br\s*\/?>/).map(function(t){t=t.replace(/[<>"]/g,'').trim();var a=/\s*\(([\d.\s]+)\)\s*$/.exec(t);return(a?t.slice(0,a.index).trim()+'|'+a[1].replace(/\s/g,'').replace(/^\.|\.$/g,''):t).slice(0,60);}).filter(Boolean).slice(0,12);}
+ function win(a,b,n){return neis('SchoolSchedule',{ATPT_OFCDC_SC_CODE:nc.o,SD_SCHUL_CODE:nc.s,AA_FROM_YMD:ymd(a),AA_TO_YMD:ymd(b)}).then(function(r){R=R.concat(r.L);if(r.n<=r.L.length||n>4)return;var l=new Date(ymdP(r.L[r.L.length-1].AA_YMD)+'T00:00:00');if(l<=a)l=addD(l,1);if(l<=b)return win(l,b,n+1);});}
+ return pool(W,function(w){return neis('mealServiceDietInfo',{ATPT_OFCDC_SC_CODE:nc.o,SD_SCHUL_CODE:nc.s,MMEAL_SC_CODE:'2',MLSV_FROM_YMD:ymd(w[0]),MLSV_TO_YMD:ymd(w[1])}).then(function(r){r.L.forEach(function(x){M[ymdP(x.MLSV_YMD)]=dishes(x);});});}).then(function(){got(M);return pool(Z,function(z){return win(z[0],z[1],0);});}).then(function(){var cal=[],vac=[],G=['ONE','TW','THREE','FR','FIV','SIX'];
+  R.sort(function(a,b){return a.AA_YMD<b.AA_YMD?-1:a.AA_YMD>b.AA_YMD?1:0;}).forEach(function(x){var d=ymdP(x.AA_YMD),t=String(x.EVENT_NM).replace(/[<>"]/g,'').trim().slice(0,40);if(/방학$/.test(t)&&x.SBTR_DD_SC_NM==='휴업일'){var v=vac[vac.length-1];if(v&&v.t===t&&(new Date(d)-new Date(v.b))/864e5<=5)v.b=d;else vac.push({a:d,b:d,t:t});return;}if(/토요휴업/.test(t)||x.SBTR_DD_SC_NM==='공휴일')return;
+   var g=[];G.forEach(function(k,i){if(x[k+'_GRADE_EVENT_YN']==='Y')g.push(i+1);});if(!cal.some(function(e){return e.d===d&&e.t===t;}))cal.push(g.length&&g.length<6?{d:d,t:t,g:g}:{d:d,t:t});});
+  /* 아직 끝이 안 보이는 방학은 마지막 날을 알 수 없으니 받은 데까지만 */return{cal:cal,vac:vac,end:ds(end)};});}
+var schW8={};
+function schShow(){if(role&&!cur&&!quiz&&!$('#modal').className)render();}
+function schSync(force){if(DEMO)return;var seen=[];S.kids.forEach(function(k){var c=schOf(k.id);if(!c||!c.nc||seen.indexOf(c)>=0)return;seen.push(c);var key=c.nc.o+c.nc.s;if((!force&&c.nc.at===ds(now()))||schW8[key])return;schW8[key]=1;
+  schGet(c,function(M){var k2,lim=ds(addD(now(),-14));for(k2 in M)c.meal[k2]=M[k2];for(k2 in c.meal)if(k2<lim)delete c.meal[k2];save();schShow();}).then(function(r){delete schW8[key];var td=ds(now());c.nc.at=td;c.cal=(c.cal||[]).filter(function(e){return e.my&&e.d>=ds(addD(now(),-2));}).concat(r.cal);
+   c.vac=r.vac.map(function(v){(c.vac||[]).forEach(function(o){if(o.t===v.t&&o.a<v.a&&o.b>=addD0(v.a))v.a=o.a;});return v;});save();schShow();if(force)toast('급식과 학교 일정을 받았어요');},function(){delete schW8[key];schShow();if(force)toast('학교 자료를 받지 못했어요. 잠시 뒤 다시 해 주세요');});});}
+function addD0(d){return ds(addD(new Date(d+'T00:00:00'),-1));}
+function schBusy(c){return!!(c&&c.nc&&schW8[c.nc.o+c.nc.s]);}
 /* 학교 창: 이름으로 찾아 고르면 급식과 학사일정이 저절로 들어온다 */
 var schF=null;
 function schAdd(){var q=kid(schK),own=S.schs[schK],c=schOf(schK),gk=isGk(q),o=S.kids.filter(function(x){return x.id!==schK;})[0],wd=gk?'유치원':'학교';
