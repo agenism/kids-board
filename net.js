@@ -54,3 +54,6 @@ function netTick(){if(Date.now()-netAt>3*36e5)netGo();else if(S.wx&&now()-new Da
 var INST=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INST=e;var b=$('#ibtn');if(b)b.hidden=false;});
 function instGo(){if(!INST)return;INST.prompt();INST=null;var b=$('#ibtn');if(b)b.hidden=true;}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+
+/* 날마다 더해지는 목소리: data/voice/<열쇠>.mp3 */
+voDaily=function(k){return fetch('data/voice/'+k+'.mp3').then(function(r){return r.ok?r.blob():null;});};
