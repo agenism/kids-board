@@ -221,7 +221,7 @@ var SUN=(function(){var r='';for(var i=0;i<12;i++)r+='<rect x="95" y="4" width="
 /* ---------- 화면 ---------- */
 var ROT=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]),tabAt=Date.now(),tab='today',seg={},mo=0,wkAll='',setT='time',ek='w',ed=1,manualSeg={};
 function autoSeg(){var h=now().getHours();return h<12?'am':h<18?'pm':'ev';}
-var TABS=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','댄스']]:[]).concat([['star','별 가게'],['story','밥상 이야기'],['set','설정']]);
+var TABS=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','게임']]:[]).concat([['star','별 가게'],['story','밥상 이야기'],['set','설정']]);
 function tabsV(){return solo()?TABS.filter(function(t){return t[0]!=='set';}):TABS;}
 function nav(){$('#nav').innerHTML=tabsV().map(function(t){return'<button data-a="'+(t[0]==='story'?'stgo':'tab')+'" data-x="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+(t[0]==='school'?schWord():t[1])+'</button>';}).join('');}
 function dayEv(d){var k=ds(d),L=(S.events[k]||[]).map(function(e){return e.t;}).concat(window.SCH?schEv(k):[]);if(HOL[k])L.unshift(HOL[k]);return L;}
@@ -394,7 +394,7 @@ var A={
  full:function(){fsOff=!!document.fullscreenElement;if(fsOff)document.exitFullscreen();else full();},
  scw:function(x){schW+=+x;render();},scm:function(x){schMeal(x);},scn:function(x){schNews(+x);},
  evr:function(x){evr=x;render();},evc:function(x){evc=x;render();},evk:function(x){evk=x;render();},evo:function(x){evModal(x);},evl:function(x,k){evLike(x,k);},evc2:function(x){evCal(x);},
- gw:function(x){gw=x;render();},gs:function(x){gs=x;render();},gst:function(x){gStart(x);},gstop:function(){gStop();},gclose:function(){$('#game').className='';$('#game').innerHTML='';render();},
+ gw:function(x){gw=x;render();},gs:function(x){gs=x;render();},gst:function(x){window.SPORT&&SPORT[x]?sStart(x):gStart(x);},gsub:function(x){sSub=x;render();},glv:function(x){sLv=+x;render();},shand:function(){G&&sReady(G);},gstop:function(){gStop();},gclose:function(){$('#game').className='';$('#game').innerHTML='';render();},
  stgo:function(){if(tab==='story'&&talking)return;A.tab('story');flow();},
  tab:function(x){tabAt=Date.now();hush();stEng=false;tab=x;if(x!=='quiz')quiz=null;if(x==='month')mo=0;if(x==='school')schW=0;if(x==='evt'&&window.EVT)evr=evc=evk='';stOff=0;render();},
  seg:function(x,k){seg[k]=x;manualSeg[k]=Date.now()+18e4;render();},
@@ -455,7 +455,7 @@ function guide(){var g=function(t,L){return'<h3>'+t+'</h3><ol>'+L.map(function(x
  +g('아이패드, 아이폰',['사파리에서 이 주소를 열어요.','공유 버튼을 누르고 <b>홈 화면에 추가</b>를 눌러요.','홈 화면 아이콘으로 다시 열고 아이 정보를 넣어요. 사파리에서 넣은 내용은 따라오지 않아요.','아이패드는 <b>자동 잠금</b>을 <b>안 함</b>으로 바꿔요.'])
  +'</div><div><h3>로그인은 필요 없어요</h3><p>학교를 고르면 급식과 학사일정이, 사는 곳을 고르면 날씨와 행사가 저절로 나와요. 퀴즈와 이야기는 날마다 새로 와요.</p><h3>꼭 알아 두세요</h3><p>보드가 화면에 열려 있어야 알림이 울려요. 중요한 약속은 휴대폰 알람도 같이 맞춰 주세요.</p><p>기기마다 따로 저장돼요. 다른 기기로 옮기려면 설정의 기타에서 코드를 복사하세요.</p></div></div><button class="big" data-a="cpl">주소 복사</button> <button class="big ghost" data-a="mx">닫기</button>');$('.mb').className='mb wide';}
 function shr(){modal('<div class="evm"><div><h2>친구에게 알려 주기</h2><p>카카오톡에 붙여 넣거나, 태블릿 카메라로 비추면 열려요. 우리 집 내용은 함께 가지 않아요.</p><button class="big" data-a="cpl">주소 복사</button></div><div class="qr">'+evQR(LINK)+'<small>카메라로 비추면 열려요</small></div></div><button class="big ghost" data-a="mx">닫기</button>');}
-function priv(){modal('<h2>내 정보는 어디에 저장되나요?</h2><div class="gd"><p>아이 이름, 시간표, 별은 <b>이 기기의 브라우저 안에만</b> 저장돼요. 만든 사람도, 링크를 보낸 사람도 볼 수 없어요.</p><p>인터넷 사용 기록이나 사이트 데이터를 지우면 함께 지워져요. 설정의 기타에서 <b>코드 복사</b>를 해 두면 되살릴 수 있어요.</p><p>급식은 교육부 공개 자료에서, 날씨는 노르웨이 기상청에서 받아요. 이때 고른 학교와 시·도만 보내고 아이 이름은 보내지 않아요. 댄스 놀이 영상은 저장하거나 보내지 않아요.</p></div><button class="big" data-a="mx">닫기</button>');}
+function priv(){modal('<h2>내 정보는 어디에 저장되나요?</h2><div class="gd"><p>아이 이름, 시간표, 별은 <b>이 기기의 브라우저 안에만</b> 저장돼요. 만든 사람도, 링크를 보낸 사람도 볼 수 없어요.</p><p>인터넷 사용 기록이나 사이트 데이터를 지우면 함께 지워져요. 설정의 기타에서 <b>코드 복사</b>를 해 두면 되살릴 수 있어요.</p><p>급식은 교육부 공개 자료에서, 날씨는 노르웨이 기상청에서 받아요. 이때 고른 학교와 시·도만 보내고 아이 이름은 보내지 않아요. 게임 영상은 저장하거나 보내지 않아요.</p></div><button class="big" data-a="mx">닫기</button>');}
 function cpl(){var ok=function(){toast('주소를 복사했어요');},no=function(){modal('<h2>주소를 길게 눌러 복사하세요</h2><input id="lk" class="cd" style="height:auto" readonly><button class="big" data-a="mx">닫기</button>');$('#lk').value=LINK;$('#lk').select();try{if(document.execCommand('copy'))ok();}catch(e){}};try{navigator.clipboard.writeText(LINK).then(ok,no);}catch(e){no();}}
 /* 구경하기: 예시 아이 둘. 아무것도 저장하지 않는다 */
 function demo(){DEMO=true;S=defaults();S.kids=[mkKid('w','하늘','유치원 6세','b'),mkKid('i','바다','초3','g')];S.area='서울';S.stars={w:128,i:236};var add=function(k,ds_,t,e,n,q){ds_.forEach(function(d){k.week[d].push(it(t,e,n,q,10));k.week[d].sort(function(a,b){return a.t<b.t?-1:1;});});};
