@@ -227,6 +227,8 @@ function extras(){var old=ds(addD(now(),-28));Q=clone(Q0);var st=[],mn=[],en=[];
   for(var g in o.q||{})for(var c in o.q[g])if(d>=old&&Q[g]&&Q[g][c]&&Array.isArray(o.q[g][c]))o.q[g][c].forEach(function(l,i){var a=String(l).split('|');if(a.length>=6&&a.slice(0,6).every(Boolean))Q[g][c].push({id:c+'@'+d+'.'+i,s:c,q:a[0],o:a.slice(1,5),ex:a[5],nw:1});});
   if(d>=old)(o.s||[]).forEach(function(l){var a=String(l).split('|');if(a.length>=4)st.push({t:a[0],b:a[1],q:a[2],g:a[3]});});(o.m||[]).forEach(function(l){if(l)mn.push(String(l));});if(d>=old)(o.e||[]).forEach(function(l){var x=pEn(String(l));if(x.r.length>2)en.push(x);});});
  ST=ST0.concat(st);MN=MN0.concat(mn);EN=EN0.map(pEn).concat(en);QI={};for(var h in Q){QI[h]={};for(var k in Q[h])Q[h][k].forEach(function(q){QI[h][q.id]=q;});}}
+/* 35일이 지난 날의 녹음은 지워 자리를 아낀다. 냉장고 태블릿이 하루 한 번 */
+var voTd='';function voTidy(db){var t=ds(now()),old=ds(addD(now(),-35)),low=ds(addD(now(),-45));if(role!=='board'||voTd===t)return;voTd=t;var keep={},del={};for(var d in MORE)(MORE[d].vk||[]).forEach(function(k){if(d>=old)keep[k]=1;else if(d>=low)del[k]=1;});Object.keys(del).forEach(function(k){if(!keep[k])db.collection('voice').doc(k).delete().catch(function(){});});}
 extras();
 var GKS={math:'수 놀이',kor:'말 놀이',eng:'영어',soc:'생활',sci:'자연',com:'상식',non:'수수께끼'};
 function subs(k){return isGk(k)?GKS:SUBJ;}
