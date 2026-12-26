@@ -110,7 +110,7 @@ def speak(text,lang='ko'):
 def mp3(a,path,rate='32k'):
     subprocess.run(['ffmpeg','-nostdin','-y','-v','error','-f','f32le','-ar',str(SR0),'-ac','1','-i','pipe:0','-ar',str(SR),'-ac','1','-b:a',rate,'-write_xing','0','-id3v2_version','0','-map_metadata','-1',path],input=a.astype('<f4').tobytes(),check=True)
 def from_more(o,gk=False):
-    """날마다 더하는 내용(more/<날짜>)에서 보드가 소리로 읽는 글만 뽑는다. 이야기, 아침 영어, (--gk면) 유치원 퀴즈"""
+    """날마다 더하는 내용(more/<날짜>)에서 보드가 소리로 읽는 글만 뽑는다. 이야기, 아침 영어, 초등 퀴즈 문제, (--gk면) 유치원 퀴즈"""
     L=[]
     for l in o.get('s',[]):
         a=l.split('|');L+=[{'t':a[1]},{'t':a[2]}]
@@ -118,6 +118,13 @@ def from_more(o,gk=False):
         a=l.split('|');L.append({'t':'오늘은 '+a[0]+' 이야기야. 듣고 따라 해 봐.'})
         for x in a[1:]:
             q=x.split('~');L+=[{'t':q[0],'l':'en'},{'t':q[1]}]
+    def qt(s,q):
+        if s=='eng':return q.replace('( )',' 빈칸 ')
+        q=re.sub(r'(\d+)/(\d+)',r'\2분의 \1',q.replace('( )','빈칸').replace('□','네모'))
+        for x,y in [('÷',' 나누기 '),('×',' 곱하기 '),(' + ',' 더하기 '),(' - ',' 빼기 '),('=','는 '),(' : ',' 대 ')]:q=q.replace(x,y)
+        return q
+    for g in ('g6','g3','g1'):
+        for s,q in o.get('q',{}).get(g,{}).items():L+=[{'t':qt(s,l.split('|')[0])} for l in q]
     if gk:
         ne=lambda t:re.sub(r'\s+',' ',re.sub('["“”]','',re.sub('[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u26AA\uFE0F\u200D]',' ',t))).strip()
         for q in o.get('q',{}).get('gk',{}).values():

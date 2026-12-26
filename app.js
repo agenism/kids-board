@@ -74,7 +74,7 @@ function say(text,cb,opt){opt=opt||{};var id=++sayId,v=VOICE[S.voice]||VOICE.aun
  var fin=function(){if(sayCb[id]){clearTimeout(sayT[id]);delete sayCb[id];Snd.duck(false);if(cb)cb();}};
  sayCb[id]=fin;sayT[id]=setTimeout(fin,8000+text.length*260);Snd.duck(true);
  if(N){if(S.cast&&!opt.local)N.castSpeak(text,p,r,id);else N.speak(text,p,r,id);}
- else if(v===VOICE.aunt){var P=opt.p&&voLine(opt.p),dev=function(){if(!sayCb[id])return;if(P)voSeq(P,fin);else one(text,'ko',1,fin);};if(!opt.f)dev();
+ else if(v===VOICE.aunt){var P=opt.p&&voLine(opt.p),dev=function(){if(!sayCb[id])return;if(P)voSeq(voHas(P.join(' '))?[P.join(' ')]:P,fin);else one(text,'ko',1,fin);};if(!opt.f)dev();
   else{var au=curAu=new Audio('voice/a'+p2(opt.f)+'.mp3'),bad=function(){if(curAu===au){curAu=null;dev();}};au.onended=function(){if(curAu===au)curAu=null;fin();};au.onerror=bad;var pl=au.play();if(pl)pl.catch(bad);}}
  else{var on=false,alt=function(){if(on||!sayCb[id])return;on=true;if(window.speechSynthesis)speechSynthesis.cancel();if(TTS&&!document.fullscreenElement)TTS.speak(text,{language:'ko',rate:r}).then(fin,fin);else fin();};
   if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.pitch=Math.min(2,p);u.rate=r;u.onstart=function(){on=true;};u.onend=function(){if(on)fin();};window._u=u;speechSynthesis.speak(u);setTimeout(alt,3000);}else alt();}
@@ -135,7 +135,16 @@ function goCount(){if(!cur||cur.type!=='go')return;var e=$('#gcount');if(!e)retu
 /* ---------- 이야기 ---------- */
 var ST=STORIES.trim().split('\n').map(function(l){var a=l.split('|');return{t:a[0],b:a[1],q:a[2],g:a[3]};});
 function dayNo(d){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);}
-var D0=dayNo(new Date(2026,11,25)),stOff=0,stEng=false;function nth(L,o){var i=(dayNo(now())-D0+(o||0))%L.length;return L[(i+L.length)%L.length];}function story(o){return nth(ST,o);}
+var D0=dayNo(new Date(2026,11,25)),stEng=false;function nth(L,o){var i=(dayNo(now())-D0+(o||0))%L.length;return L[(i+L.length)%L.length];}
+/* 무작위로 고르기: 최근에 나온 것은 빼고, 다 나오면 다시 처음부터. 기기에 기억한다 */
+var RS={};try{RS=JSON.parse(ls('kb-rs'))||{};}catch(e){}
+function rMark(k,ids){RS[k]=(RS[k]||[]).filter(function(x){return ids.indexOf(x)<0;}).concat(ids);ls('kb-rs',JSON.stringify(RS));}
+function rPick(k,ids,n){var u=(RS[k]||[]).filter(function(x){return ids.indexOf(x)>=0;}),f;if(ids.length-u.length<n)u=RS[k]=u.slice(-Math.min(n,ids.length-n));f=ids.filter(function(x){return u.indexOf(x)<0;});return shuf(f).slice(0,n);}
+var RH={st:[],en:[]},RP={st:0,en:0};
+function rL(k){return k==='st'?ST:EN;}
+function rGo(k,x){var h=RH[k],i=RP[k]+x;if(i<0)i=0;if(!h.length||i>=h.length){var t=rPick(k,rL(k).map(function(y){return y.t;}),1)[0];rMark(k,[t]);h.push(t);i=h.length-1;}RP[k]=i;}
+function rCur(k){var L=rL(k),t=RH[k][RP[k]],i;for(i=0;i<L.length;i++)if(L[i].t===t)return L[i];rGo(k,RH[k].length);t=RH[k][RP[k]];for(i=0;i<L.length;i++)if(L[i].t===t)return L[i];return L[0];}
+function story(){return rCur('st');}
 function tell(s,cb){hush();var i=ST0.indexOf(s),L=[{t:s.b},600,{t:s.q}];if(i<0){talk(L,cb);return;}
  var au=curAu=new Audio('voice/s'+p2(i+1)+'.mp3'),bad=function(){if(curAu===au){curAu=null;talk(L,cb);}};talking=true;au.onended=function(){curAu=null;talking=false;if(cb)cb();};au.onerror=bad;var p=au.play();if(p)p.catch(bad);}
 /* 아침 영어 */
@@ -145,16 +154,17 @@ function engPlay(x,cb){hush();var L=[{t:mtAm()?'아침 영어 시간!':'영어 �
 /* 영어 단어: 공부 → 테스트를 저절로 이어서. 하루 세 묶음, 아이마다 자기 학년 단어 */
 var WD={},wd=null,WDS=3;Object.keys(window.WORDS||{}).forEach(function(g){WD[g]=WORDS[g].split(',').map(function(x){var a=x.trim().split(':');return{e:a[0],k:a[1]};});});
 function wdLv(k){return k.bank;}
-/* o일 뒤, s번째 묶음: 학년마다 [{k:아이들,w:단어,p:앞 묶음에서 다시 볼 것}] */
-function wdSet(o,s){var G=[],n;kidsV().forEach(function(k){var g=wdLv(k),f=G.filter(function(x){return x.g===g;})[0];if(!WD[g])return;if(f)f.k.push(k);else G.push({g:g,k:[k]});});G.reverse();n=G.length===1?10:G.length===2?5:4;
- var b=((dayNo(now())-D0+o)*WDS+s)*n;G.forEach(function(x){var L=WD[x.g],at=function(i){return L[((i%L.length)+L.length)%L.length];};x.w=[];x.p=[];for(var i=0;i<n;i++)x.w.push(at(b+i));for(i=0;i<(G.length===1?4:2);i++)x.p.push(at(b-1-i));});return G;}
+/* 한 묶음: 학년마다 [{g,k:아이들,w:새 단어(무작위),p:앞에서 배운 것 중 다시 볼 것}] */
+var wdCur=null,wdKey='';
+function wdSet(){var G=[],n,key=kidsV().map(function(k){return k.id+wdLv(k);}).join();if(wdCur&&wdKey===key)return wdCur;kidsV().forEach(function(k){var g=wdLv(k),f=G.filter(function(x){return x.g===g;})[0];if(!WD[g])return;if(f)f.k.push(k);else G.push({g:g,k:[k]});});G.reverse();n=G.length===1?10:G.length===2?5:4;
+ G.forEach(function(x){var L=WD[x.g],by={},ids=L.map(function(w){by[w.e]=w;return w.e;}),u=(RS['w'+x.g]||[]).slice(-3*n);function get(e){return by[e];}x.p=shuf(u).slice(0,G.length===1?4:2).map(get).filter(Boolean);x.w=rPick('w'+x.g,ids,n).map(get);x.p=x.p.filter(function(w){return x.w.indexOf(w)<0;});});wdKey=key;return wdCur=G;}
 function wdChip(x){return x.k.map(function(k){return'<i class="k'+k.id+'">'+esc(k.name)+'</i>';}).join('');}
 function wdList(G){return'<div class="wl">'+G.map(function(x){return'<div class="wcm">'+wdChip(x)+x.w.map(function(w){return'<div><b>'+esc(w.e)+'</b><span>'+esc(w.k)+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';}
-function wdHtml(){var z=wd;if(!z)return wdList(wdSet(stOff,0));if(z.end)return'<div class="wh"><b>'+(z.s+1)+'번째 단어 끝!</b><span></span></div>'+wdList(z.G);
+function wdHtml(){var z=wd;if(!z)return wdList(wdSet());if(z.end)return'<div class="wh"><b>'+(z.s+1)+'번째 단어 끝!</b><span></span></div>'+wdList(z.G);
  return'<div class="wh"><b>'+(z.ts?'테스트':'공부')+' '+z.i+' / '+z.n+'</b><span>'+(z.sets>1?(z.s+1)+' / '+z.sets+' 묶음':'')+'</span></div><div class="wq'+(z.ts?' ts':'')+'"><div class="wnm">'+wdChip(z.x)+'</div><b class="'+(z.he?'':'hid')+'">'+(z.he?esc(z.w.e):'영어로?')+'</b><span class="'+(z.hk?'':'hid')+'">'+(z.hk?esc(z.w.k):'무슨 뜻?')+'</span><div class="wtm">'+(z.t?'<em style="animation-duration:'+z.t+'ms"></em>':'')+'</div></div>';}
 function wdDraw(){var e=$('#wd');if(e)e.innerHTML=wdHtml();}
-function wdPlay(o,sets,cb){hush();var s=0,id;function put(q){return function(){wd=q;wdDraw();};}
- function run(){var G=wdSet(o,s),L=[{t:s?'다음 단어로 넘어갈게.':'영어 단어 시간! 잘 듣고 따라 해 봐.'},400],i=0,n=0,m=0;G.forEach(function(x){n+=x.w.length;m+=x.w.length+x.p.length;});
+function wdPlay(sets,cb){hush();var s=0,id;function put(q){return function(){wd=q;wdDraw();};}
+ function run(){var G=wdSet(),L=[{t:s?'다음 단어로 넘어갈게.':'영어 단어 시간! 잘 듣고 따라 해 봐.'},400],i=0,n=0,m=0;wdCur=null;G.forEach(function(x){rMark('w'+x.g,x.w.map(function(w){return w.e;}));n+=x.w.length;m+=x.w.length+x.p.length;});
   function mk(x,w,ts,he,hk,t){return{s:s,sets:sets,G:G,x:x,w:w,ts:ts,i:i,n:ts?m:n,he:he,hk:hk,t:t};}
   function call1(x,d){if(G.length>1&&x.k.length===1&&voHas(call(x.k[0].name)))L.push({t:call(x.k[0].name),d:d},300);}
   G.forEach(function(x){x.w.forEach(function(w,j){i++;var d=put(mk(x,w,0,1,1));if(!j)call1(x,d);L.push({t:w.e,l:'en',d:d},350,{t:w.k},350,{t:w.e,l:'en',r:.8},2200);});});
@@ -168,13 +178,13 @@ function wdPlay(o,sets,cb){hush();var s=0,id;function put(q){return function(){w
 var MTN=3,mtDay='',mtT;
 function mtAm(){return now().getHours()<12;}
 function mtLeft(){return mtDay===ds(now())?kidsV().filter(function(k){return dayLog(k.id).mt===undefined;}):[];}
-function engGo(x,after,one1){var am=mtAm(),d=ds(now());(x?function(c){engPlay(x,c);}:function(c){wdPlay(stOff,one1||WDS,c);})(function(){if(after)after();if(am&&d===ds(now())){mtDay=d;mtModal(true);}render();});}
-function flow(){var o=stOff;stEng=false;render();tell(story(o),function(){talk([1500],function(){if(tab!=='story')return;stEng='w';render();engGo();});});}
+function engGo(x,after,one1){var am=mtAm(),d=ds(now());(x?function(c){engPlay(x,c);}:function(c){wdPlay(one1||WDS,c);})(function(){if(after)after();if(am&&d===ds(now())){mtDay=d;mtModal(true);}render();});}
+function flow(){stEng=false;render();tell(story(),function(){talk([1500],function(){if(tab!=='story')return;stEng='w';render();engGo();});});}
 function mtModal(first){var L=mtLeft();clearTimeout(mtT);if(!L.length)return;
  modal('<h2>아침 영어 끝! 별 받기</h2><p>끝까지 듣고 따라 한 사람은 자기 얼굴을 눌러요.</p><div class="mtk">'+L.map(function(k){return'<button data-a="mtget" data-k="'+k.id+'" class="k'+k.id+'">'+face(k.id)+'<b>'+esc(k.name)+'</b><span>★ +'+MTN+'</span></button>';}).join('')+'</div><button class="big ghost" data-a="mx">닫기</button>');
  mtT=setTimeout(function(){if($('.mtk'))closeModal();},5*6e4);if(first){Snd.chime('star');setTimeout(function(){if($('.mtk')&&!cur)say('끝까지 따라 한 사람은 자기 얼굴을 눌러서 별을 받아!',null,{f:16});},900);}}
-function ringEng(a){var e=$('#alarm');stOff=0;wd=null;e.className='on meal eng';e.innerHTML='<div class="mt">아침 영어 단어</div><div id="wd">'+wdHtml()+'</div><button class="big" data-a="mealoff">닫기</button>';Snd.chime();setTimeout(function(){if(cur===a)engGo(null,function(){endAlarm();},1);},1300);setTimeout(function(){if(cur===a)endAlarm();},9*6e4);}
-function ringMeal(a){var s=story(0),e=$('#alarm');e.className='on meal';e.innerHTML='<div class="mt">밥상 이야기</div><h1>'+esc(s.t)+'</h1><p>'+esc(s.b)+'</p><div class="mq">'+esc(s.q)+'</div><div class="mg">“헤이 구글, '+esc(s.g)+'”</div><button class="big" data-a="mealoff">이야기 닫기</button>';
+function ringEng(a){var e=$('#alarm');wd=null;e.className='on meal eng';e.innerHTML='<div class="mt">아침 영어 단어</div><div id="wd">'+wdHtml()+'</div><button class="big" data-a="mealoff">닫기</button>';Snd.chime();setTimeout(function(){if(cur===a)engGo(null,function(){endAlarm();},1);},1300);setTimeout(function(){if(cur===a)endAlarm();},9*6e4);}
+function ringMeal(a){rGo('st',RH.st.length);var s=story(),e=$('#alarm');e.className='on meal';e.innerHTML='<div class="mt">밥상 이야기</div><h1>'+esc(s.t)+'</h1><p>'+esc(s.b)+'</p><div class="mq">'+esc(s.q)+'</div><div class="mg">“헤이 구글, '+esc(s.g)+'”</div><button class="big" data-a="mealoff">이야기 닫기</button>';
  Snd.chime();setTimeout(function(){if(cur===a)tell(s,function(){setTimeout(function(){if(cur===a)endAlarm();},180000);});},1300);setTimeout(function(){if(cur===a)endAlarm();},9*6e4);}
 
 /* ---------- 퀴즈 ---------- */
@@ -205,14 +215,17 @@ g3:[
  function(){var a=rnd(4,8),k=rnd(1,3),b=a*k+rnd(1,a-1);return mk('가분수 '+b+'/'+a+'를 대분수로 나타내면?',k+'과 '+(b-a*k)+'/'+a,[(k+1)+'과 '+(b-a*k)+'/'+a,k+'과 '+b+'/'+a,k+'과 '+(b-a*k+1)+'/'+a,'0과 '+b+'/'+a],a+'/'+a+' = 1이니까 '+b+' 안에 '+a+'이(가) '+k+'번 들어가고 '+(b-a*k)+'이(가) 남아요.');}
 ]};
 (function(){var y=YOUNG_MATH(rnd,mk);MATH.gk=y.gk;MATH.g1=y.g1;var m=MORE_MATH(rnd,mk,num);MATH.g6=MATH.g6.concat(m.g6);MATH.g3=MATH.g3.concat(m.g3);})();
+/* 녹음해 둔 문제(mathp.js)에서 고르기. 유형마다 숫자가 다른 20개 */
+if(window.MATHP)['g6','g3','g1'].forEach(function(g){if(MATH[g])MATH[g]=MATH[g].map(function(f,i){var P=MATHP[g][i],h,v;if(!P||!P.length)return f;v=P.filter(function(a){return voHas(qText({s:'math',q:a[0]}));});if(v.length)P=v;h=function(){var a=P[rnd(0,P.length-1)];return{q:a[0],o:a.slice(1,5),ex:a[5],s:'math'};};h.g2=f.g2;return h;});});
 var Q={};['gk','g1','g6','g3'].forEach(function(g){Q[g]={};Object.keys(BANK[g]).forEach(function(s){Q[g][s]=BANK[g][s].trim().split('\n').map(function(l,i){var a=l.split('|');return{id:s+i,s:s,q:a[0],o:a.slice(1,5),ex:a[5]};});});});
 var lastM=-1,Q0=clone(Q),ST0=ST.slice();
 
 var MORE={},QI={},lines=function(t){return t.trim().split('\n');},MN0=lines(MANNERS),EN0=lines(ENGLISH),MN=MN0,EN=[];
 function pEn(l){var a=l.split('|');return{t:a[0],r:a.slice(1).map(function(x){var p=x.split('~');return{e:p[0],k:p[1]||''};}).filter(function(x){return x.e&&x.k;})};}
-function extras(){Q=clone(Q0);var st=[],mn=[],en=[];Object.keys(MORE).sort().forEach(function(d){var o=MORE[d]||{};
-  for(var g in o.q||{})for(var c in o.q[g])if(Q[g]&&Q[g][c]&&Array.isArray(o.q[g][c]))o.q[g][c].forEach(function(l,i){var a=String(l).split('|');if(a.length>=6&&a.slice(0,6).every(Boolean))Q[g][c].push({id:c+'@'+d+'.'+i,s:c,q:a[0],o:a.slice(1,5),ex:a[5],nw:1});});
-  (o.s||[]).forEach(function(l){var a=String(l).split('|');if(a.length>=4)st.push({t:a[0],b:a[1],q:a[2],g:a[3]});});(o.m||[]).forEach(function(l){if(l)mn.push(String(l));});(o.e||[]).forEach(function(l){var x=pEn(String(l));if(x.r.length>2)en.push(x);});});
+/* 날마다 더해지는 것은 최근 28일 것만 쓴다(목소리를 그만큼 보관) */
+function extras(){var old=ds(addD(now(),-28));Q=clone(Q0);var st=[],mn=[],en=[];Object.keys(MORE).sort().forEach(function(d){var o=MORE[d]||{};
+  for(var g in o.q||{})for(var c in o.q[g])if(d>=old&&Q[g]&&Q[g][c]&&Array.isArray(o.q[g][c]))o.q[g][c].forEach(function(l,i){var a=String(l).split('|');if(a.length>=6&&a.slice(0,6).every(Boolean))Q[g][c].push({id:c+'@'+d+'.'+i,s:c,q:a[0],o:a.slice(1,5),ex:a[5],nw:1});});
+  if(d>=old)(o.s||[]).forEach(function(l){var a=String(l).split('|');if(a.length>=4)st.push({t:a[0],b:a[1],q:a[2],g:a[3]});});(o.m||[]).forEach(function(l){if(l)mn.push(String(l));});if(d>=old)(o.e||[]).forEach(function(l){var x=pEn(String(l));if(x.r.length>2)en.push(x);});});
  ST=ST0.concat(st);MN=MN0.concat(mn);EN=EN0.map(pEn).concat(en);QI={};for(var h in Q){QI[h]={};for(var k in Q[h])Q[h][k].forEach(function(q){QI[h][q.id]=q;});}}
 extras();
 var GKS={math:'수 놀이',kor:'말 놀이',eng:'영어',soc:'생활',sci:'자연',com:'상식',non:'수수께끼'};
@@ -305,7 +318,7 @@ function ytBtn(){var a=nth(STUDY.trim().split('\n'),0).split('|');return'<a clas
 function vQuiz(){if(quiz)return vPlay();if(solo())qk=role;var k=kid(qk),wd=now().getDay(),wOpen=wd===0||wd===6,dn=qDone(qk,'day'),wdn=qDone(qk,'week');
  return(oneV()?'<div class="bar"><h2>'+esc(k.name)+'의 퀴즈</h2></div>':'<div class="bar"><h2>누가 풀까?</h2><div class="pill kp">'+S.kids.map(function(q){return'<button data-a="qk" data-x="'+q.id+'" class="k'+q.id+(qk===q.id?' on':'')+'">'+esc(q.name)+' <small>'+q.grade+'</small></button>';}).join('')+'</div></div>')+'<div class="qh k'+k.id+(isGk(k)?' nyt':'')+'"><button class="qb" data-a="qs" data-x="day"><b>오늘의 퀴즈</b><span>'+(dn?'오늘 별은 받았어요. 한 번 더 풀기':(isGk(k)?'5문제, 별 10개':'12문제, 별 12개'))+'</span></button><button class="qb alt" data-a="qs" data-x="week" '+(wOpen?'':'disabled')+'><b>주간 도전</b><span>'+(!wOpen?'토요일과 일요일에 열려요':wdn?'이번 주 별은 받았어요':(isGk(k)?'8문제, 별 24개':'틀린 문제 다시 풀기<br>15문제, 별 30개'))+'</span></button>'+(isGk(k)?'':ytBtn())+'</div><div class="qsub'+(isGk(k)?' gk':'')+'">'+Object.keys(subs(k)).map(function(s){return'<button data-a="qs" data-x="'+s+'" class="s'+s+'"><b>'+subs(k)[s]+'</b><span>'+(qDone(qk,s)?'별 받음':(isGk(k)?'5문제':'8문제'))+'</span></button>';}).join('')+'</div>';}
 function vPlay(){var z=quiz,k=kid(z.id);if(z.end)return'<div class="qend k'+k.id+'"><div class="es">★</div><h2>'+z.qs.length+'문제 중 '+z.ok+'개 정답!</h2><p>'+(z.got?'별 '+z.got+'개를 모았어요':'연습 끝! 별은 처음 풀 때만 받아요')+'</p><button class="big" data-a="qx">좋아요</button></div>';
- var q=z.qs[z.i],s=z.sel;return'<div class="qp k'+k.id+(z.gk?' gk':'')+'"><div class="qt"><span class="chip">'+subs(k)[q.s]+'</span><b>'+(z.i+1)+' / '+z.qs.length+'</b>'+(z.gk||voCan(q)?'<button data-a="qread">읽어 줘</button>':'')+'<button data-a="qx">그만하기</button></div><div class="qq">'+esc(q.q)+'</div><div class="qo">'+q.o.map(function(o,i){return'<button data-a="qa" data-x="'+i+'" class="'+(s===null?'':o===q.a?'good':i===s?'bad':'fade')+'">'+esc(o)+'</button>';}).join('')+'</div><div class="qe">'+(s===null?'':'<p><b>'+(q.o[s]===q.a?'정답!':'아쉬워요.')+'</b> '+esc(q.ex)+'</p><button class="big" data-a="qn">'+(z.i+1<z.qs.length?'다음 문제':'결과 보기')+'</button>')+'</div></div>';}
+ var q=z.qs[z.i],s=z.sel;return'<div class="qp k'+k.id+(z.gk?' gk':'')+'"><div class="qt"><span class="chip">'+subs(k)[q.s]+'</span><b>'+(z.i+1)+' / '+z.qs.length+'</b>'+'<button data-a="qread">🔊 읽어 줘</button>'+'<button data-a="qx">그만하기</button></div><div class="qq">'+esc(q.q)+'</div><div class="qo">'+q.o.map(function(o,i){return'<button data-a="qa" data-x="'+i+'" class="'+(s===null?'':o===q.a?'good':i===s?'bad':'fade')+'">'+esc(o)+'</button>';}).join('')+'</div><div class="qe">'+(s===null?'':'<p><b>'+(q.o[s]===q.a?'정답!':'아쉬워요.')+'</b> '+esc(q.ex)+'</p><button class="big" data-a="qn">'+(z.i+1<z.qs.length?'다음 문제':'결과 보기')+'</button>')+'</div></div>';}
 function wishBtn(k,st){var w=S.wish[k.id];if(!w)return'<button class="ws" data-a="wish" data-k="'+k.id+'"><span>+ 내 소원 1개 적기</span></button>';
  return'<button class="ws has'+(w.ok&&st>=w.c?' can':'')+'" data-a="wish" data-k="'+k.id+'"><span>내 소원: '+esc(w.n)+'</span><b>'+(w.ok?'★ '+ +w.c:'확인 기다리는 중')+'</b></button>';}
 function wishModal(id){var k=kid(id),w=S.wish[id];
@@ -313,10 +326,10 @@ function wishModal(id){var k=kid(id),w=S.wish[id];
  else modal('<h2>'+esc(w.n)+'</h2><p>'+(w.ok?'별 '+ +w.c+'개가 필요해요. 지금 '+S.stars[id]+'개 있어요.':'부모님이 별 개수를 정해 주면 받을 수 있어요.')+'</p><div class="fr">'+(w.ok&&S.stars[id]>=w.c?'<button class="mid" data-a="wbuy" data-k="'+id+'">별 쓰고 받기</button>':'')+'<button class="mid" data-a="wset" data-k="'+id+'">부모님이 별 정하기</button><button class="x" data-a="wdelw" data-k="'+id+'">소원 지우기</button></div><button class="big" data-a="mx">닫기</button>');}
 function vStar(){return'<div class="two'+(oneV()?' one':'')+'">'+kidsV().map(function(k){var st=S.stars[k.id],nx=null;S.rewards.slice().sort(function(a,b){return a.c-b.c;}).forEach(function(r){if(!nx&&r.c>st)nx=r;});
  return'<section class="kid shop k'+k.id+'"><div class="kh">'+face(k.id)+'<h2>'+esc(k.name)+'</h2><div class="sn">★ '+st+'</div></div><div class="pg"><i style="width:'+(nx?Math.round(st/nx.c*100):100)+'%"></i><span>'+(nx?esc(nx.n)+'까지 '+(nx.c-st)+'개':'모든 보상을 받을 수 있어요')+'</span></div><div class="rw">'+wishBtn(k,st)+S.rewards.map(function(r,i){var ok=st>=r.c;return'<button data-a="buy" data-k="'+k.id+'" data-x="'+i+'" '+(ok?'':'disabled')+'><span>'+esc(r.n)+'</span><b>★ '+r.c+'</b></button>';}).join('')+'</div></section>';}).join('')+'</div>';}
-function vStory(){var bar='<div class="bar"><div class="pill"><button data-a="sm" data-x="" class="'+(stEng?'':'on')+'">밥상 이야기</button><button data-a="sm" data-x="w" class="'+(stEng==='w'?'on':'')+'">영어 단어</button><button data-a="sm" data-x="s" class="'+(stEng==='s'?'on':'')+'">영어 문장</button></div><button class="ar" data-a="so" data-x="-1" aria-label="이전">◀</button><button class="ar" data-a="so" data-x="1" aria-label="다음">▶</button><p class="hint">'+(stOff?'다른 날 것':'오늘 것')+(mtAm()&&kidsV().some(function(k){return dayLog(k.id).mt===undefined;})?', 영어까지 하면 별 '+MTN+'개':'')+'</p></div>',bt='<div class="rowb">'+(mtLeft().length?'<button class="big" data-a="mtopen">★ 별 받기</button>':'')+'<button class="big" data-a="tell">'+(stEng==='w'?'단어 시작':stEng?'문장 들려줘':'처음부터 들려줘')+'</button><button class="big ghost" data-a="hush">멈춤</button></div></div>';
+function vStory(){var bar='<div class="bar"><div class="pill"><button data-a="sm" data-x="" class="'+(stEng?'':'on')+'">밥상 이야기</button><button data-a="sm" data-x="w" class="'+(stEng==='w'?'on':'')+'">영어 단어</button><button data-a="sm" data-x="s" class="'+(stEng==='s'?'on':'')+'">영어 문장</button></div><button class="ar" data-a="so" data-x="-1" aria-label="이전">◀</button><button class="ar" data-a="so" data-x="1" aria-label="다음">▶</button><p class="hint">'+'▶ 누르면 다른 것'+(mtAm()&&kidsV().some(function(k){return dayLog(k.id).mt===undefined;})?', 영어까지 하면 별 '+MTN+'개':'')+'</p></div>',bt='<div class="rowb">'+(mtLeft().length?'<button class="big" data-a="mtopen">★ 별 받기</button>':'')+'<button class="big" data-a="tell">'+(stEng==='w'?'단어 시작':stEng?'문장 들려줘':'처음부터 들려줘')+'</button><button class="big ghost" data-a="hush">멈춤</button></div></div>';
  if(stEng==='w')return'<div class="sty eng">'+bar+'<div id="wd">'+wdHtml()+'</div>'+bt;
- if(stEng){var x=nth(EN,stOff);return'<div class="sty eng">'+bar+'<h1>'+esc(x.t)+'</h1>'+engRows(x)+bt;}
- var s=story(stOff);return'<div class="sty">'+bar+'<h1>'+esc(s.t)+'</h1><p>'+esc(s.b)+'</p><div class="mq">'+esc(s.q)+'</div><div class="mg">“헤이 구글, '+esc(s.g)+'”</div>'+bt;}
+ if(stEng){var x=rCur('en');return'<div class="sty eng">'+bar+'<h1>'+esc(x.t)+'</h1>'+engRows(x)+bt;}
+ var s=story();return'<div class="sty">'+bar+'<h1>'+esc(s.t)+'</h1><p>'+esc(s.b)+'</p><div class="mq">'+esc(s.q)+'</div><div class="mg">“헤이 구글, '+esc(s.g)+'”</div>'+bt;}
 /* 설정 */
 var unlocked=0;
 function sel(a,o,v){return'<select data-c="'+a+'">'+o.map(function(x){return'<option value="'+x[0]+'"'+(String(x[0])===String(v)?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select>';}
@@ -423,8 +436,8 @@ var A={
  scw:function(x){schW+=+x;render();},scm:function(x){schMeal(x);},scn:function(x){schNews(+x);},
  evr:function(x){evr=x;render();},evc:function(x){evc=x;render();},evk:function(x){evk=x;render();},evo:function(x){evModal(x);},evl:function(x,k){evLike(x,k);},evc2:function(x){evCal(x);},
  gw:function(x){gw=x;render();},gs:function(x){gs=x;render();},gst:function(x){window.SPORT&&SPORT[x]?sStart(x):gStart(x);},gsub:function(x){sSub=x;render();},glv:function(x){sLv=+x;render();},shand:function(){G&&sReady(G);},gstop:function(){gStop();},gclose:function(){$('#game').className='';$('#game').innerHTML='';render();},
- stgo:function(){if(tab==='story'&&talking)return;A.tab('story');flow();},
- tab:function(x){tabAt=Date.now();hush();stEng=false;wd=null;tab=x;if(x!=='quiz')quiz=null;if(x==='month')mo=0;if(x==='school')schW=0;if(x==='evt'&&window.EVT)evr=evc=evk='';stOff=0;render();},
+ stgo:function(){if(tab==='story'&&talking)return;A.tab('story');rGo('st',RH.st.length);flow();},
+ tab:function(x){tabAt=Date.now();hush();stEng=false;wd=null;tab=x;if(x!=='quiz')quiz=null;if(x==='month')mo=0;if(x==='school')schW=0;if(x==='evt'&&window.EVT)evr=evc=evk='';render();},
  seg:function(x,k){seg[k]=x;manualSeg[k]=Date.now()+18e4;render();},
  ck:function(x,k){if(dayLog(k)[x]!==undefined){revoke(k,x);if(x.indexOf('hm:')===0)S.hw[k].forEach(function(h){if('hm:'+h.id===x)delete h.done;});}else{if(x.indexOf('hm:')===0)S.hw[k].forEach(function(h){if('hm:'+h.id===x)h.done=ds(now());});award(k,x,x.charAt(0)==='h'?2:1);}save();render();},
  hwadd:function(x,k){hwModal(k);},hwq:function(x){addHw(x);},hwsave:function(){addHw($('#hwt').value);},hwpaste:function(){pasteHw($('#hwp').value);},hwdel:function(x){S.hw[hk]=S.hw[hk].filter(function(h){return h.id!==x;});save();render();hwModal(hk);},
@@ -434,7 +447,7 @@ var A={
  qk:function(x){qk=x;render();},qs:function(x){startQuiz(qk,x);},qa:function(x){answer(+x);},qn:nextQ,qx:function(){quiz=null;hush();render();},qread:function(){var q=quiz.qs[quiz.i];hush();if(quiz.gk){talk([{t:noEmo(q.q)},300].concat(q.o.map(function(o,i){return[{t:(i+1)+'번'},{t:noEmo(o)}];}).reduce(function(a,b){return a.concat(b);},[]).filter(function(x){return x.t;})));return;}talk([{t:qText(q)}]);},
  buy:function(x,k){var r=S.rewards[+x];needPin(function(){modal('<h2>'+esc(kid(k).name)+', '+esc(r.n)+'</h2><p>별 '+r.c+'개를 쓸까요?</p><div class="fr"><button class="big ghost" data-a="mx">아니요</button><button class="big" data-a="buy2" data-k="'+k+'" data-x="'+x+'">별 쓰기</button></div>');});},
  buy2:function(x,k){var r=S.rewards[+x];if(S.stars[k]<r.c)return;S.stars[k]-=r.c;S.got.push({d:ds(now()),k:k,n:r.n});save();closeModal();render();Snd.chime();toast('축하해요!');say(call(kid(k).name)+' 축하해! '+r.n+' 보상을 받았어!',null,{p:[call(kid(k).name),'축하해! 보상을 받았어!']});},
- so:function(x){hush();wd=null;stOff+=+x;render();},sm:function(x){hush();wd=null;stEng=x||false;stOff=0;render();},tell:function(){hush();if(stEng==='w')engGo();else if(stEng)engGo(nth(EN,stOff));else flow();},mtopen:function(){hush();mtModal();},mtget:function(x,k){hush();if(award(k,'mt',MTN))say(call(kid(k).name)+' 참 잘했어! 별 세 개 줄게.',null,{local:1,p:[call(kid(k).name),'참 잘했어! 별 세 개 줄게.']});closeModal();render();if(mtLeft().length)mtModal();},hush:function(){hush();if(wd){wd=null;render();}},
+ so:function(x){hush();wd=null;if(stEng==='w')wdCur=null;else rGo(stEng?'en':'st',+x);render();},sm:function(x){hush();wd=null;stEng=x||false;render();},tell:function(){hush();if(stEng==='w')engGo();else if(stEng)engGo(rCur('en'));else flow();},mtopen:function(){hush();mtModal();},mtget:function(x,k){hush();if(award(k,'mt',MTN))say(call(kid(k).name)+' 참 잘했어! 별 세 개 줄게.',null,{local:1,p:[call(kid(k).name),'참 잘했어! 별 세 개 줄게.']});closeModal();render();if(mtLeft().length)mtModal();},hush:function(){hush();if(wd){wd=null;render();}},
  unlock:function(){needPin(render);},sett:function(x){setT=x;if(x==='google'&&N)N.castScan();render();},ek:function(x){ek=x;render();},ed:function(x){ed=+x;render();},
  wdel:function(x){kid(ek).week[ed].splice(+x,1);save();sync();render();},wadd:function(){kid(ek).week[ed].push(it('16:00','17:00','새 일정','life',0));save();sync();render();},
  acopen:function(){acS=null;acModal();},ackid:function(x){acKeep();ek=x;acModal();},ack:function(x){acKeep();acS.k=x;acModal();},acd:function(x){acKeep();var i=acS.d.indexOf(+x);if(i<0)acS.d.push(+x);else acS.d.splice(i,1);acModal();},

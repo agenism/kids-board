@@ -5,19 +5,22 @@ function evName(L,x){for(var i=0;i<L.length;i++)if(L[i][0]===x)return L[i][1];re
 function evDays(d){var n=now(),a=d.split('-');return Math.round((new Date(+a[0],a[1]-1,+a[2])-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);}
 function evD(d){var a=d.split('-');return(+a[1])+'/'+(+a[2]);}
 function evDL(d){var a=d.split('-');return(+a[1])+'월 '+(+a[2])+'일('+DOW[new Date(+a[0],a[1]-1,+a[2]).getDay()]+')';}
-function evSt(e){var td=ds(now()),end=e.d2||e.d1||'';if(e.a2){if(e.a2<td)return null;if(e.a1&&e.a1>td)return{s:2,k:evDays(e.a1),b:evD(e.a1),l:'신청 시작'};var n=evDays(e.a2);return{s:1,k:n,b:n===0?'오늘':'D-'+n,l:'신청 마감',hot:n<=3};}
+function evSt(e){var td=ds(now()),end=e.d2||e.d1||'';if(e.a2){if(e.a2<td)return null;if(e.a1&&e.a1>td)return{s:2,k:evDays(e.a1),b:evD(e.a1),l:'신청 시작'};var n=evDays(e.a2);return{s:1,k:n,b:n===0?'오늘':n===1?'내일':'D-'+n,l:n<2?'마감':'신청 마감',hot:n<=3,soon:n>3&&n<=7};}
  if(e.a1&&e.a1>td)return{s:2,k:evDays(e.a1),b:evD(e.a1),l:'신청 시작'};if(end&&end<td)return null;
  if(e.d1&&e.d1>td)return{s:3,k:evDays(e.d1),b:evD(e.d1),l:e.a1?'시작':'여는 날'};return{s:3,k:end?evDays(end):900,b:end?'~'+evD(end):'언제나',l:end?'까지':''};}
 function evLikes(e){var v=S.evs[e.id]||{};return S.kids.filter(function(q){return v[q.id];});}
 function evList(){var who=solo()?role:evk;return((EVD()&&EVD().L)||[]).map(function(e){return{e:e,s:evSt(e)};}).filter(function(x){var e=x.e;if(!x.s)return false;if(evr&&e.r!==evr)return false;if(evc==='like'?!evLikes(e).length:evc&&e.c!==evc)return false;return!who||!e.k||!e.k.length||e.k.indexOf(who)>=0;}).sort(function(a,b){return a.s.s-b.s.s||a.s.k-b.s.k;});}
 function evWho(e){return e.r==='me'?e.o||mySi():(e.r==='kr'?'전국':e.si||'')+(e.o?' · '+e.o:'');}
-function evCard(x){var e=x.e,s=x.s,nw=e.ad&&evDays(e.ad)>=-2,lk=evLikes(e);return'<button class="ev s'+s.s+(s.hot?' hot':'')+'" data-a="evo" data-x="'+esc(e.id)+'"><span class="eb"><b>'+s.b+'</b><small>'+s.l+'</small></span><span class="et"><strong>'+(nw?'<i>새 소식</i>':'')+esc(e.t)+'</strong><em class="ew"><u class="r'+e.r+'">'+esc(evWho(e))+'</u></em><em>'+esc([e.g,e.p].filter(Boolean).join(' · '))+'</em></span>'+(lk.length?'<span class="el">'+lk.map(function(q){return face(q.id);}).join('')+'</span>':'')+'</button>';}
+function evWhen(e,s){var td=ds(now()),a=s.s===2?evDL(e.a1)+(e.ah?' '+e.ah:'')+'부터 신청':s.s===1?evDL(e.a2)+'까지 신청':'',d=e.d1?(e.d1<td&&e.d2?evDL(e.d2)+'까지 해요':evDL(e.d1)+(e.d2&&e.d2!==e.d1?'부터':'')+(a?' 시작':'')):'';if(s.s===3)return d||(e.d2?evDL(e.d2)+'까지 해요':'언제나');return a;}
+function evCard(x){var e=x.e,s=x.s,nw=e.ad&&evDays(e.ad)>=-2,lk=evLikes(e);return'<button class="ev s'+s.s+(s.hot?' hot':s.soon?' soon':'')+'" data-a="evo" data-x="'+esc(e.id)+'"><span class="eb"><b>'+s.b+'</b><small>'+s.l+'</small></span><span class="et"><em class="ew">'+(nw?'<i class="enw">새 소식</i>':'')+'<u class="r'+e.r+'">'+esc(evWho(e))+'</u></em><strong>'+esc(e.t)+'</strong><em>'+esc([e.g,e.p].filter(Boolean).join(' · '))+'</em><em class="ed">'+esc(evWhen(e,s))+'</em></span>'+(lk.length?'<span class="el">'+lk.map(function(q){return face(q.id);}).join('')+'</span>':'')+'</button>';}
 function vEvt(){evRef();var L=evr==='find'?[]:evList(),at=EVD()&&EVD().at,pill=function(a,O,v){return'<div class="pill ep">'+O.map(function(o){return'<button data-a="'+a+'" data-x="'+o[0]+'" class="'+(v===o[0]?'on':'')+'">'+o[1]+'</button>';}).join('')+'</div>';};
  var h='<div class="evp"><div class="evh">'+pill('evr',EVR,evr)+(solo()?'':'<div class="pill ep kp"><button data-a="evk" data-x="" class="'+(evk?'':'on')+'">둘 다</button>'+S.kids.map(function(q){return'<button data-a="evk" data-x="'+q.id+'" class="k'+q.id+(evk===q.id?' on':'')+'">'+esc(q.name)+'</button>';}).join('')+'</div>')+(at?'<p class="hint">'+evDL(at.slice(0,10))+' 업데이트</p>':'')+'</div>'+(evr==='find'?'':'<div class="evh">'+pill('evc',EVC,evc)+'</div>')+'<div class="evb">'+evTop();
  if(evr==='find')return h+'</div></div>';
  if(!L.length)h+='<p class="evn">'+(evc==='like'?'아직 없어요. 행사를 누르고 하고 싶은 것을 골라 보세요.':at?'지금은 여기에 맞는 소식이 없어요. 날마다 새로 찾아 올려요.':'첫 소식을 모으고 있어요.')+'</p>';
+ var H=L.filter(function(x){return x.s.hot;});L=L.filter(function(x){return!x.s.hot;});
  var G=evr||!S.area?[]:[['우리 동네',L.filter(function(x){return x.e.r==='me'||x.e.r==='si';})]],rest=G.length?L.filter(function(x){return x.e.r!=='me'&&x.e.r!=='si';}):L;
  G=G.concat([['지금 신청할 수 있어요',rest.filter(function(x){return x.s.s===1;})],['곧 신청이 시작돼요',rest.filter(function(x){return x.s.s===2;})],['날짜 맞춰 가면 돼요',rest.filter(function(x){return x.s.s===3;})]]);
+ if(H.length)G.unshift(['마감이 얼마 안 남았어요',H]);
  G.forEach(function(g){if(g[1].length)h+='<h3>'+g[0]+' <small>'+g[1].length+'</small></h3><div class="evg">'+g[1].map(evCard).join('')+'</div>';});
  return h+'</div></div>';}
 function evQR(u){try{var q=qrcode(0,'L');q.addData(unescape(encodeURIComponent(u)));q.make();return q.createSvgTag({cellSize:4,margin:8,scalable:true});}catch(e){return'';}}

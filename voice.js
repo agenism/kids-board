@@ -12,7 +12,6 @@ function voGet(t){var k=voKey(t),x=VOX[k];if(x){if(!voP[x[0]])voP[x[0]]=fetch('v
  return Promise.race([voDaily(k).then(function(b){voM[k]=b;return b;},function(){return null;}),new Promise(function(y){setTimeout(function(){y(null);},2500);})]);}
 /* 있으면 틀고 끝나면 ok, 없으면 no */
 function voPlay(t,r,ok,no){var n=voN;voGet(t).then(function(b){if(n!==voN)return;if(!b){no();return;}var u=URL.createObjectURL(b),au=curAu=new Audio(u),bad=function(){if(curAu===au){curAu=null;URL.revokeObjectURL(u);no();}};if(r&&r<.9)au.playbackRate=.84;au.onended=function(){if(curAu===au)curAu=null;URL.revokeObjectURL(u);ok();};au.onerror=bad;var p=au.play();if(p)p.catch(bad);});}
-/* 짧은 녹음 여러 개를 이어 한 문장으로. 첫 칸(이름)은 녹음이 있을 때만 */
-function voLine(P){var L=P.filter(function(t,i){return i||voHas(t);});return L.every(voHas)?L:null;}
+/* 짧은 녹음 여러 개를 이어 한 문장으로. 첫 칸(이름)이 녹음에 없으면 '우리 친구'라고 부른다 */
+function voLine(P){var L=P.slice();if(!voHas(L[0]))L[0]='우리 친구,';return L.every(voHas)?L:null;}
 function voSeq(L,cb){var i=0;(function nx(){if(i>=L.length){cb();return;}one(L[i++],'ko',1,nx);})();}
-function voCan(q){var t=qText(q);return voHas(t)||voNew(voKey(t));}
