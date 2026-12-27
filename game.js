@@ -1,6 +1,14 @@
 /* 댄스 놀이: 카메라로 움직임만 본다. 영상은 이 기기 안에서만 쓰고 저장하거나 보내지 않는다.
    사람을 알아보는 기능이 아니라, 앞 장면과 달라진 곳(움직인 곳)을 64칸 너비의 지도로 만들어 쓴다. */
-var GAME=true,GSONG=[{id:'neon',n:'네온 80',f:'song/d_neon.mp3',bpm:120,at:.2,len:72.0},
+var GAME=true,GSONG=[{id:'cancan',n:'캉캉',f:'song/f_cancan.mp3',bpm:150,at:.2,len:65.6,fam:1},
+ {id:'koro',n:'코로베이니키',f:'song/f_koro.mp3',bpm:146,at:.2,len:67.4,fam:1},
+ {id:'king',n:'산왕의 궁전',f:'song/f_king.mp3',bpm:144,at:.2,len:68.3,fam:1},
+ {id:'turk',n:'터키 행진곡',f:'song/f_turk.mp3',bpm:132,at:.2,len:74.5,fam:1},
+ {id:'carmen',n:'카르멘 서곡',f:'song/f_carmen.mp3',bpm:128,at:.2,len:76.9,fam:1},
+ {id:'elise',n:'엘리제를 위하여',f:'song/f_elise.mp3',bpm:132,at:.2,len:74.5,fam:1},
+ {id:'cuca',n:'라 쿠카라차',f:'song/f_cuca.mp3',bpm:130,at:.2,len:75.7,fam:1},
+ {id:'joy',n:'환희의 송가',f:'song/f_joy.mp3',bpm:140,at:.2,len:70.3,fam:1},
+ {id:'neon',n:'네온 80',f:'song/d_neon.mp3',bpm:120,at:.2,len:72.0},
  {id:'ride',n:'밤거리 드라이브',f:'song/d_ride.mp3',bpm:121,at:.2,len:71.4},
  {id:'street',n:'반짝이는 거리',f:'song/d_street.mp3',bpm:120,at:.45,len:71.5},
  {id:'feet',n:'멈출 수 없어',f:'song/d_feet.mp3',bpm:130,at:.2,len:72.0},
@@ -17,7 +25,7 @@ var GAME=true,GSONG=[{id:'neon',n:'네온 80',f:'song/d_neon.mp3',bpm:120,at:.2,
  {id:'party',n:'빈티지 파티',f:'song/d_party.mp3',bpm:150,at:.2,len:72.0},
  {id:'ddd',n:'댄스 댄스 댄스',f:'song/d_ddd.mp3',bpm:160,at:.2,len:72.0},
  {id:'summer',n:'한여름 축제',f:'song/d_summer.mp3',bpm:170,at:.2,len:72.0}];
-/* 음악은 모두 CC0(저작권 없는 무료 음악). 첫 박이 0.2초에 오게 잘라 두었다. bpm이 135 이상이면 빠른 비트 */
+/* fam: 저작권이 끝난 유명한 곡(오펜바흐, 그리그, 비제, 모차르트, 베토벤, 옛 민요)을 직접 댄스 버전으로 만든 것. 나머지는 모두 CC0(저작권 없는 무료 음악). 첫 박이 0.2초에 오게 잘라 두었다. bpm이 135 이상이면 빠른 비트 */
 function gFast(s){return s.bpm>=135;}
 /* 빨라지는 노래는 beats(각 박자의 시각, ms)로 박자를 센다 */
 function gBeat(g,t){var L=g.song.beats;if(!L||t<0)return t/g.b;t*=1000;var a=0,z=L.length-1;if(t>=L[z])return z+(t-L[z])/(L[z]-L[z-1]);while(z-a>1){var m=(a+z)>>1;if(L[m]<=t)a=m;else z=m;}return a+(t-L[a])/(L[z]-L[a]);}
@@ -28,12 +36,12 @@ function gKids(){var w=gWho();return w==='b'?S.kids:[kid(w)];}
 function vGame(){var w=gWho(),L=gKids(),late=now().getHours()>=21,sp=window.SPORT&&sSub==='sport';
  return'<div class="gm"><div class="bar">'+(window.SPORT?'<div class="pill gsub"><button data-a="gsub" data-x="sport" class="'+(sp?'on':'')+'">스포츠</button><button data-a="gsub" data-x="dance" class="'+(sp?'':'on')+'">댄스</button>'+'</div>':'<h2>게임</h2>')+(solo()?'':'<div class="pill kp">'+S.kids.map(function(q){return'<button data-a="gw" data-x="'+q.id+'" class="k'+q.id+(w===q.id?' on':'')+'">'+esc(q.name)+'</button>';}).join('')+(S.kids.length>1?'<button data-a="gw" data-x="b" class="'+(w==='b'?'on':'')+'">둘이 같이</button>':'')+'</div>')+(sp?'<div class="pill glv">'+SLV.map(function(n,i){return'<button data-a="glv" data-x="'+i+'" class="'+(sLv===i?'on':'')+'">'+n+'</button>';}).join('')+'</div>':'<div class="pill glv">'+GLV.map(function(n,i){return'<button data-a="gdl" data-x="'+i+'" class="'+(gLv===i?'on':'')+'">'+n+'</button>';}).join('')+'</div>')+'<p class="hint">게임마다 하루 한 번 ★ '+GMV+'개</p></div>'
  +(sp?'<div class="gcs gsp">'+Object.keys(SPORT).map(function(m){var d=L.every(function(k){return dayLog(k.id)['mv:'+m]!==undefined;});return'<button data-a="gst" data-x="'+m+'"><img src="sport/'+m+'.jpg" alt=""><div><b>'+SPORT[m][0]+'</b><span>'+SSH[m]+'</span></div><em>'+(d?'오늘 별 받음':'★ +'+GMV)+'</em></button>';}).join('')+'</div><p class="hint gh">탭에서 두세 걸음 떨어져 온몸이 보이게 서고, 주위에 부딪힐 것이 없는지 봐 주세요. 별은 하루 게임 '+SMAX+'개까지 받아요.'+(late?' 밤에는 살살 해요.':'')+'</p></div>':'<div class="gcs">'+Object.keys(GMODE).map(function(m){var d=L.every(function(k){return dayLog(k.id)['mv:'+m]!==undefined;});return'<button data-a="gst" data-x="'+m+'" class="gc-'+m+'">'+GART[m]+'<b>'+GMODE[m][0]+'</b><span>'+GMODE[m][1]+'</span><em>'+(d?'오늘 별 받음, 또 하기':'★ +'+GMV)+'</em></button>';}).join('')+'</div>'
- +'<div class="gss"><b>음악</b><div class="pill">'+[['rand','랜덤'],['slow','신나는 비트'],['fast','빠른 비트']].map(function(q){return'<button data-a="gs" data-x="'+q[0]+'" class="'+(gs===q[0]?'on':'')+'">'+q[1]+'</button>';}).join('')+(gOwn?'<button data-a="gs" data-x="own" class="'+(gs==='own'?'on':'')+'">'+esc(gOwn.n)+'</button>':'')+'<button data-a="gs" data-x="ext" class="'+(gs==='ext'?'on':'')+'">다른 데서 틀기</button></div>'+gPick()+'<label class="mid gfl">내 음악 파일<input type="file" accept="audio/*" data-c="gfile"></label></div>'
+ +'<div class="gss"><b>음악</b><div class="pill">'+[['rand','랜덤'],['fam','유명한 노래'],['slow','신나는 비트'],['fast','빠른 비트']].map(function(q){return'<button data-a="gs" data-x="'+q[0]+'" class="'+(gs===q[0]?'on':'')+'">'+q[1]+'</button>';}).join('')+(gOwn?'<button data-a="gs" data-x="own" class="'+(gs==='own'?'on':'')+'">'+esc(gOwn.n)+'</button>':'')+'<button data-a="gs" data-x="ext" class="'+(gs==='ext'?'on':'')+'">다른 데서 틀기</button></div>'+gPick()+'<label class="mid gfl">내 음악 파일<input type="file" accept="audio/*" data-c="gfile"></label></div>'
  +'<p class="hint gh">'+(gs==='ext'?'스피커나 폰으로 좋아하는 노래를 튼 다음 게임을 누르고, 박자에 맞춰 8번 눌러요. 얼음땡은 이 방법으로 할 수 없어요.':'탭에서 두 걸음 떨어지고, 주위에 부딪힐 것이 없는지 봐 주세요.'+(late?' 밤에는 뛰는 동작이 안 나와요.':''))+'</p></div>');}
 /* 곡을 직접 고르기 */
-function gPick(){var on=GSONG.some(function(s){return s.id===gs;});function o(L){return L.map(function(s){return'<option value="'+s.id+'"'+(s.id===gs?' selected':'')+'>'+esc(s.n)+'</option>';}).join('');}return'<select class="gpk'+(on?' on':'')+'" data-c="gsong"><option value="rand">곡 고르기</option><optgroup label="신나는 비트">'+o(GSONG.filter(function(s){return!gFast(s);}))+'</optgroup><optgroup label="빠른 비트">'+o(GSONG.filter(gFast))+'</optgroup></select>';}
-/* 랜덤: 고른 빠르기 안에서, 다 나올 때까지 같은 곡은 다시 안 나온다 */
-function gRand(){var L=GSONG.filter(function(s){return gs==='slow'?!gFast(s):gs==='fast'?gFast(s):true;}),id=rPick('gs',L.map(function(s){return s.id;}),1)[0];rMark('gs',[id]);return GSONG.filter(function(s){return s.id===id;})[0];}
+function gPick(){var on=GSONG.some(function(s){return s.id===gs;});function o(L){return L.map(function(s){return'<option value="'+s.id+'"'+(s.id===gs?' selected':'')+'>'+esc(s.n)+'</option>';}).join('');}return'<select class="gpk'+(on?' on':'')+'" data-c="gsong"><option value="rand">곡 고르기</option><optgroup label="유명한 노래">'+o(GSONG.filter(function(s){return s.fam;}))+'</optgroup><optgroup label="신나는 비트">'+o(GSONG.filter(function(s){return!s.fam&&!gFast(s);}))+'</optgroup><optgroup label="빠른 비트">'+o(GSONG.filter(function(s){return!s.fam&&gFast(s);}))+'</optgroup></select>';}
+/* 랜덤: 고른 빠르기 안에서, 다 나올 때까지 같은 곡은 다시 안 나온다. 그냥 랜덤이면 유명한 노래가 조금 더 자주 나온다 */
+function gRand(){var fam=gs==='fam'||(gs==='rand'&&Math.random()<.6),L=GSONG.filter(function(s){return fam?s.fam:gs==='slow'?!gFast(s):gs==='fast'?gFast(s):!s.fam;}),id=rPick('gs',L.map(function(s){return s.id;}),1)[0];rMark('gs',[id]);return GSONG.filter(function(s){return s.id===id;})[0];}
 var GART=(function(){function b(p){return'<svg viewBox="0 0 120 80" aria-hidden="true">'+p+'</svg>';}var st='M0-16l4.7 9.6 10.6 1.5-7.7 7.4 1.8 10.5L0 8l-9.4 5 1.8-10.5-7.7-7.4 10.6-1.5z';
  return{grab:b('<path d="'+st+'" transform="translate(32 28) scale(1.3)" fill="#FFD23F"/><path d="'+st+'" transform="translate(90 22)" fill="#fff"/><path d="M60 78V54c0-5 7-5 7 0V36c0-5 7-5 7 0v18c4-3 9-1 8 4l-5 20z" fill="#FFE4CF"/>'),
  dance:b('<circle cx="60" cy="18" r="10" fill="#FFE4CF"/><path d="M60 30v24M60 34L38 16M60 34l22 12M60 54L46 76M60 54l16 20" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M96 20v18M96 20l12-4v16" stroke="#FFD23F" stroke-width="4" fill="none"/><circle cx="92" cy="39" r="5" fill="#FFD23F"/><circle cx="104" cy="33" r="5" fill="#FFD23F"/>'),
