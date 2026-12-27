@@ -20,9 +20,9 @@ var CWV={go:{v:'화살표로 집게를 움직이고, 잡기를 눌러 봐!'},mis
 function cwD(id){return CWD.filter(function(d){return d.id===id;})[0];}
 function cwK(id){var g=S.cw[id]=S.cw[id]||{},t=ds(now());if(!g.h)g.h={};if(g.d!==t){g.d=t;g.t=0;g.c=0;}return g;}
 function cwMax(){return Math.max(1,Math.min(5,+S.cw.max||3));}
-function cwLeft(id){return Math.max(0,cwMax()-cwK(id).t);}
+function cwLeft(id){return Math.max(0,cwMax()-cwK(id).t)+(window.GACHA?gcHas(id,'cl'):0);}/* 별 뽑기에서 나온 「한 판 더」까지 */
 function cwN(id){var h=cwK(id).h;return CWD.filter(function(d){return h[d.id]>0;}).length;}
-function vClaw(){var id=gcWho(),k=kid(id),L=cwLeft(id),h=cwK(id).h,dots='',i,ok=S.cw.on&&L>0;for(i=0;i<cwMax();i++)dots+='<i class="'+(i<L?'on':'')+'"></i>';
+function vClaw(){var id=gcWho(),k=kid(id),L=cwLeft(id),h=cwK(id).h,dots='',i,ok=S.cw.on&&L>0;for(i=0;i<Math.max(cwMax(),L);i++)dots+='<i class="'+(i<L?'on':'')+'"></i>';
  return'<div class="gcw cww k'+id+'"><section class="gcm"><img class="cwm" src="doll/machine.jpg" alt=""><div class="gcs1"><b>'+esc(k.name)+' ★ '+S.stars[id]+'</b><span>오늘 남은 횟수 <em>'+dots+'</em></span></div><button class="gcgo" data-a="cwgo" data-k="'+id+'" '+(ok?'':'disabled')+'>'+(!S.cw.on?'지금은 쉬는 중이에요':L?'인형 뽑으러 가기':'내일 또 할 수 있어요')+'</button></section>'
  +'<section class="cwr"><h3>'+esc(k.name)+'의 인형 '+cwN(id)+' / '+CWD.length+'</h3><div class="cwl">'+CWD.map(function(d){var n=h[d.id]||0;return'<div class="'+(n?'':'no')+'"><img src="doll/'+d.id+'.png" alt=""><p><b>'+d.n+'</b>'+(n>1?'<span>×'+n+'</span>':d.w<5?'<span class="ra">귀함</span>':'')+'</p></div>';}).join('')+'</div></section></div>';}
 function cwSet(){return'<h3>인형뽑기</h3><div class="fr"><label class="tg"><input type="checkbox" data-c="cw:on"'+(S.cw.on?' checked':'')+'> 켜기</label>하루 '+sel('cw:max',[[1,'1번'],[2,'2번'],[3,'3번'],[4,'4번'],[5,'5번']],cwMax())+'</div><p class="hint">별을 쓰지 않아요. 처음 뽑은 인형은 별 3개, 있는 인형은 별 1개, 12가지를 다 모으면 별 30개를 한 번 받아요.</p>';}
@@ -95,7 +95,7 @@ function cwUnder(g){var B=null,m=9;g.D.forEach(function(d){if(d.off)return;var q
 function cwOdds(q,kind){return q<(kind?.42:.24)?1:q<.68?Math.max(kind?.6:.1,1-(q-.24)/.44):0;}
 function cwDrop(){var g=G;if(!g||!g.claw||g.st!=='move')return;var k=cwK(g.id),u=cwUnder(g),p,h;
  if(Math.abs(g.x-CWX[0])<.8&&g.z>CWX[1]-.85&&!u){toast('거기는 인형이 나오는 구멍이에요');if(g.left>0)return;}
- p=u?cwOdds(u.q,cwLeft(g.id)===1&&!k.c&&cwMax()>1):0;g.k={};cwLit(g);k.t++;g.u=u;g.res=u&&Math.random()<p?'win':u&&u.q<.68?'slip':'miss';
+ p=u?cwOdds(u.q,cwLeft(g.id)===1&&!k.c&&cwMax()>1):0;g.k={};cwLit(g);if(k.t>=cwMax()&&gcHas(g.id,'cl'))gcK(g.id).inv.cl--;k.t++;g.u=u;g.res=u&&Math.random()<p?'win':u&&u.q<.68?'slip':'miss';
  if(g.res==='win'){h=k.h;g.nw=!h[u.id];h[u.id]=(h[u.id]||0)+1;k.c=(k.c||0)+1;g.st1=S.stars[g.id];award(g.id,'cw:'+k.t,g.nw?3:1,true);if(!k.all&&cwN(g.id)===CWD.length){k.all=1;g.all=1;S.stars[g.id]+=30;S.total[g.id]+=30;}g.got=S.stars[g.id]-g.st1;}
  save();g.st='down';g.ty=u?u.y+1.42:1.15;g.slipAt=g.res==='slip'?(Math.random()<.5?2.4+Math.random():9):0;$('#game').classList.add('cwoff');sS('net');}
 function cwLoop(){var g=G,L;if(!g||!g.claw||!$('#g3d'))return;var p=performance.now(),dt=Math.min(.05,(p-(g.pt||p))/1000),k=g.k,f=Math.min(1,dt*8);g.pt=p;g.t+=dt;lastTouch=Date.now();cwCam(g);
