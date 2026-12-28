@@ -52,11 +52,14 @@ var FAM=null;
  document.addEventListener('visibilitychange',function(){if(!document.hidden&&key&&(!es||es.readyState!==1))listen();});
 })();
 /* 홈 화면 위젯에 줄 8일치: 학원, 급식, 일정, 별, 오늘 체크 수 */
-var widT=0;function wid(){if(!window.Native||!Native.setWidget||DEMO||isNew||!role)return;clearTimeout(widT);widT=setTimeout(function(){try{var D={},i,t=ds(now());for(i=0;i<8;i++){var d=addD(now(),i),k=ds(d),c=null;S.kids.forEach(function(q){var x=schOf(q.id);if(!c&&x&&x.meal&&x.meal[k])c=x;});
+var widT=0;function wid(){if(!window.Native||!Native.setWidget||DEMO||isNew||!role)return;clearTimeout(widT);widT=setTimeout(widGo,1500);}
+function widGo(){widT=0;try{var D={},i,t=ds(now());for(i=0;i<8;i++){var d=addD(now(),i),k=ds(d),c=null;S.kids.forEach(function(q){var x=schOf(q.id);if(!c&&x&&x.meal&&x.meal[k])c=x;});
  var L=S.kids.map(function(q){var a=items(q,d).filter(isAc).map(function(x){return[x.t,(+x.t.slice(0,2)<12?'오전 ':'오후 ')+kt(x.t).replace(/<[^>]*>/g,'').trim().replace(/^(오전|오후)\s*/,''),x.n];});return[q.name,a.map(function(x){return x[2]+' '+x[1].replace(/^(오전|오후)\s*/,'');}).join(', ')||'학원 없음',a];});
  D[k]={h:(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일',y:d.getDate()+'일 '+DOW[d.getDay()],k:L,m:c?c.meal[k].map(function(x){return x.split('|')[0];}).slice(0,6).join(', '):'',e:dayEv(d).slice(0,2).join(', ')};}
  var C=[],j,q;for(j=0;j<120&&C.length<4;j++){q=addD(now(),j);var L2=schEv(ds(q));if(L2.length)C.push([(q.getMonth()+1)+'/'+q.getDate()+' '+DOW[q.getDay()],L2.join(', ')]);}
- var G=S.log[t]||{};Native.setWidget(JSON.stringify({d:D,sc:C,day:t,st:S.kids.map(function(q){return S.stars[q.id];}),tot:S.kids.map(function(q){return q.ck.am.length+q.ck.pm.length+q.ck.ev.length;}),dn:S.kids.map(function(q){return Object.keys(G[q.id]||{}).filter(function(x){return x.indexOf('ck:')===0;}).length;})}));}catch(e){}},1500);}
+ var G=S.log[t]||{},O={d:D,sc:C,day:t,st:S.kids.map(function(q){return S.stars[q.id];}),tot:S.kids.map(function(q){return q.ck.am.length+q.ck.pm.length+q.ck.ev.length;}),dn:S.kids.map(function(q){return Object.keys(G[q.id]||{}).filter(function(x){return x.indexOf('ck:')===0;}).length;})};/* 예전 가족 앱의 위젯은 날짜가 맨 바깥에 있어야 읽는다 */if(!Native.joinFamily)for(i in D)O[i]=D[i];Native.setWidget(JSON.stringify(O));}catch(e){}}
+/* 앱을 금방 닫아도 위젯에 넘긴다 */
+document.addEventListener('visibilitychange',function(){if(document.hidden&&widT){clearTimeout(widT);widGo();}});
 /* 브라우저에서 가족 암호로 연결하기(앱의 Vault.java와 같은 방식): 암호에서 만든 긴 이름으로 잠긴 꾸러미를 받아 이 브라우저 안에서 열고, 가족 열쇠만 남긴다. 암호는 저장하지 않는다 */
 var FDB='https://home-board-f3ca4-default-rtdb.asia-southeast1.firebasedatabase.app';
 CACT.famjoin=function(){modal('<h2>가족 암호</h2><p>이미 만들어 둔 가족 보드가 있는 집만 써요. 연결하면 이 브라우저에 넣어 둔 내용은 가족 보드 내용으로 바뀌어요.</p><p><input type="text" id="famc" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></p><p class="hint" id="famm"></p><button class="big" data-a="famgo">연결하기</button> <button class="big ghost" data-a="mx">닫기</button>');$('#famc').focus();};
