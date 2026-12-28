@@ -24,7 +24,7 @@ function skLine(L,d,f,isNow){var v=SK.n==='6',nar=document.body.classList.contai
  var m=Math.max(1,lanes.length),p=function(h){return(h-s)/n*100;};
  for(i=0;i<n;i++)o+='<em style="'+(v?'top':'left')+':'+p(s+i)+'%">'+((s+i)%12||12)+'시</em>';
  B.forEach(function(q){var x=q.x,c=x===f&&isNow?' cur':x===f?' nxt':hr(endOf(x))<=H?' past':'',w=0,len=q.b-q.a;/* 다른 줄이 비어 있으면 끝까지 넓힌다 */for(i=q.j+1;i<m;i++){if(B.some(function(r){return r.j===i&&r.a<q.b&&r.b>q.a;}))break;w++;}
-  var A=q.j/m*100,W=(1+w)/m*100;o+='<span class="tb'+c+(len<(v?1:.95)?' sm1':'')+'" style="background-color:'+KINDS[x.k][1]+';'+(v?'top:'+p(q.a)+'%;height:'+(len/n*100)+'%;left:'+A+'%;width:'+W+'%':'left:'+p(q.a)+'%;width:'+(len/n*100)+'%;top:'+A+'%;height:'+W+'%')+'"><b>'+esc(x.n)+'</b>'+(v&&len>=1?'<small>'+kt(x.t)+'</small>':'')+'</span>';});
+  var A=q.j/m*100,W=(1+w)/m*100;o+='<span class="tb'+c+(len<(v?1:.95)?' sm1':'')+(!v&&m>1+w?' ln2':'')+'" style="background-color:'+KINDS[x.k][1]+';'+(v?'top:'+p(q.a)+'%;height:'+(len/n*100)+'%;left:'+A+'%;width:'+W+'%':'left:'+p(q.a)+'%;width:'+(len/n*100)+'%;top:'+A+'%;height:'+W+'%')+'"><b>'+esc(!v&&len<.95?x.n.replace(/ 식사$/,''):x.n)+'</b>'+(v&&len>=1?'<small>'+kt(x.t)+'</small>':'')+'</span>';});
  return'<div class="tl'+(v?'v':'h')+'"><div class="tlb">'+o+(H>=s&&H<s+n?'<i style="'+(v?'top':'left')+':'+p(H)+'%"></i>':'')+'</div></div>';}
 /* 고르는 화면 */
 function skPrev(n,m){return'<span class="skp p'+n+'" data-sk="'+n+'" data-md="'+m+'"'+(n==='8'?' style="--se:url(\'skin/season_'+skSeason()+'.webp\')"':'')+'><span class="a0"><b>5:39</b><i></i></span><span class="a1"><u class="kw"><s></s><i></i><i></i></u><u class="ki"><s></s><i></i><i></i></u></span><span class="a2"><i></i><i></i><i></i><i></i><i></i></span></span>';}
