@@ -40,9 +40,6 @@ var FAM=null;
   es.addEventListener('patch',function(e){var m=JSON.parse(e.data);if(m.path==='/')all(m.data,1);});
   es.addEventListener('cancel',function(){es.close();setTimeout(listen,30000);});
   es.onerror=function(){FAM.up=false;if(es.readyState===2){clearTimeout(listen.t);listen.t=setTimeout(listen,10000);}};es.onopen=function(){FAM.up=true;flush();};}
- /* 홈 화면 위젯에 줄 8일치 */
- function wid(){if(!window.Native||!Native.setWidget)return;clearTimeout(saveT);saveT=setTimeout(function(){try{var D={},i;for(i=0;i<8;i++){var d=addD(now(),i),k=ds(d),c=schOf(S.kids[0].id),L=S.kids.map(function(q){var a=items(q,d).filter(isAc).map(function(x){return x.n+' '+kt(x.t).replace(/<[^>]*>/g,'').replace(/^\s*(오전|오후)\s*/,'');});return[q.name,a.join(', ')||'학원 없음'];});
-   D[k]={h:(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일',k:L,m:c&&c.meal&&c.meal[k]?c.meal[k].map(function(x){return x.split('|')[0];}).slice(0,6).join(', '):'',e:dayEv(d).slice(0,2).join(', ')};}Native.setWidget(JSON.stringify(D));}catch(e){}},1500);}
  FAM={up:false,cfg:C,out:function(){if(!live)return;var u=units(),p,n=0;for(p in u)if(u[p]!==known[p]){known[p]=u[p];pend[p]=1;n++;}if(n){keep();flush();wid();}},
   start:function(cb){first=cb||null;if(!first){known=units();try{(JSON.parse(ls0('kb-pend'))||[]).forEach(function(p){if(known[p])pend[p]=1;});}catch(e){}}
    Promise.all([sha(C.s+'|f'),sha(C.s+'|fk'),sha(C.s+'|call')]).then(function(r){url=C.u+'/f/'+hex(r[0])+'/k';var q=hex(r[2]).slice(0,40);ls('kb-callkey',q);ls('kb-callp',q);return crypto.subtle.importKey('raw',r[1],'AES-GCM',false,['encrypt','decrypt']);}).then(function(k){key=k;listen();});
@@ -54,6 +51,11 @@ var FAM=null;
  window.addEventListener('online',function(){if(key){listen();flush();}});
  document.addEventListener('visibilitychange',function(){if(!document.hidden&&key&&(!es||es.readyState!==1))listen();});
 })();
+/* 홈 화면 위젯에 줄 8일치: 학원, 급식, 일정, 별, 오늘 체크 수 */
+var widT=0;function wid(){if(!window.Native||!Native.setWidget||DEMO||isNew||!role)return;clearTimeout(widT);widT=setTimeout(function(){try{var D={},i,t=ds(now());for(i=0;i<8;i++){var d=addD(now(),i),k=ds(d),c=null;S.kids.forEach(function(q){var x=schOf(q.id);if(!c&&x&&x.meal&&x.meal[k])c=x;});
+ var L=S.kids.map(function(q){var a=items(q,d).filter(isAc).map(function(x){return[x.t,(+x.t.slice(0,2)<12?'오전 ':'오후 ')+kt(x.t).replace(/<[^>]*>/g,'').trim().replace(/^(오전|오후)\s*/,''),x.n];});return[q.name,a.map(function(x){return x[2]+' '+x[1].replace(/^(오전|오후)\s*/,'');}).join(', ')||'학원 없음',a];});
+ D[k]={h:(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일',y:d.getDate()+'일 '+DOW[d.getDay()],k:L,m:c?c.meal[k].map(function(x){return x.split('|')[0];}).slice(0,6).join(', '):'',e:dayEv(d).slice(0,2).join(', ')};}
+ var G=S.log[t]||{};Native.setWidget(JSON.stringify({d:D,day:t,st:S.kids.map(function(q){return S.stars[q.id];}),tot:S.kids.map(function(q){return q.ck.am.length+q.ck.pm.length+q.ck.ev.length;}),dn:S.kids.map(function(q){return Object.keys(G[q.id]||{}).filter(function(x){return x.indexOf('ck:')===0;}).length;})}));}catch(e){}},1500);}
 /* 안드로이드 앱 껍데기(Native)와 잇기 */
 (function(){var N0=window.Native;if(!N0)return;
  var after=function(f){document.addEventListener('DOMContentLoaded',f);};
@@ -62,8 +64,10 @@ var FAM=null;
   Object.defineProperty(window,'speechSynthesis',{value:{speak:function(u){if(u.volume===0||!String(u.text).trim())return;var i=++n;W={};W[i]=u;N0.speakL(String(u.text),u.lang==='en-US'?'en':'ko',u.pitch||1,u.rate||1,i);if(u.onstart)setTimeout(u.onstart,0);},cancel:function(){W={};N0.stopSpeak();},getVoices:function(){return[];}}});
   after(function(){var o=window.onSpoken;window.onSpoken=function(i){if(i>1e6){var u=W[i];delete W[i];if(u&&u.onend)u.onend();}else if(o)o(i);};});}
  /* 우리 집 이름 녹음 */
+ after(function(){var s0=window.save;window.save=function(){s0.apply(window,arguments);wid();};});setInterval(wid,6e5);
+ CACT.famjoin=function(){N0.joinFamily();};
  try{var h=JSON.parse(N0.homeVoice());for(var k in h.vox)VOX[k]=h.vox[k];after(function(){for(var g in h.gof)GOF[g]=h.gof[g];});}catch(e){}
  window.appTab=function(x){if(!x||!role||cur||CS||bedOn||(solo()&&x==='set'))return;closeModal();lastTouch=Date.now();A.tab(x);};
  window.appBack=function(){if(CS||cur)return 1;if($('#modal').className){closeModal();return 1;}if(window.G){gStop();return 1;}if($('#game').className){A.gclose();return 1;}if(role&&tab!=='today'){A.tab('today');return 1;}return role==='board'?1:0;};
- var r0=null;setInterval(function(){if(role!==r0){r0=role;if(role){N0.mode(role);sync();var t=N0.startTab();if(t)appTab(t);}}},400);
+ var r0=null;setInterval(function(){if(role!==r0){r0=role;if(role){N0.mode(role);sync();wid();var t=N0.startTab();if(t)appTab(t);}}},400);
 })();

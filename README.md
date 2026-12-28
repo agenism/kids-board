@@ -4,6 +4,8 @@
 
 **바로 쓰기: https://agenism.github.io/kids-board/**
 
+**안드로이드 앱: https://agenism.github.io/kids-board/app.html** (알람이 저절로 뜨고, 홈 화면 위젯 아홉 가지)
+
 - 시간표, 체크리스트, 학원 가기 10분 전 알림, 기상 알람
 - 학교를 고르면 급식과 학사일정, 사는 곳을 고르면 날씨와 행사
 - 날마다 새로 오는 나이별 퀴즈와 이야기, 별 모으기와 보상
