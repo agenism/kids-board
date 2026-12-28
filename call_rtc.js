@@ -4,7 +4,7 @@
 var cRm=false;
 (function(){
  var ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}];
- var pj=null,up=false,mode='',sec='',key=null,base='',myId='',wait=2,wT=0,P={},seen={},gen=0,hiT=0,ln=null,lnT=0;
+ var pj=null,up=false,mode='',sec='',key=null,base='',myId='',tok='',wait=2,wT=0,P={},seen={},gen=0,hiT=0,ln=null,lnT=0;
  var ph=hex(rnd(5));
  function rnd(n){return crypto.getRandomValues(new Uint8Array(n));}
  function hex(u){return Array.prototype.map.call(u,function(b){return('0'+b.toString(16)).slice(-2);}).join('');}
@@ -16,9 +16,9 @@ var cRm=false;
  /* 지금 이 기기가 할 일: 태블릿이면 기다리고, 폰이면 태블릿을 찾는다 */
  function want(){if(!window.Peer||!window.crypto||!crypto.subtle||!window.RTCPeerConnection||DEMO)return'';var a=ls('kb-callkey'),b=ls('kb-callp');if(!cRm&&role==='board')return okS(a)?'t'+a:'';return(cRm||role)&&okS(b)?'p'+b:'';}
  function sync(){var w=want();if(w===mode+sec)return;off();mode=w.slice(0,1);sec=w.slice(1);key=null;if(!w){cStat();return;}var g=gen;wait=2;
-  Promise.all([sha(sec+'|id'),sha(sec+'|key')]).then(function(r){return crypto.subtle.importKey('raw',r[1],'AES-GCM',false,['encrypt','decrypt']).then(function(k){if(g!==gen)return;key=k;base='kb'+hex(r[0]).slice(0,28);myId=mode==='t'?base+'t':base+'p'+ph;conn();});}).catch(function(){});}
+  Promise.all([sha(sec+'|id'),sha(sec+'|key'),sha(sec+'|tok|'+mode+(mode==='p'?ph:''))]).then(function(r){return crypto.subtle.importKey('raw',r[1],'AES-GCM',false,['encrypt','decrypt']).then(function(k){if(g!==gen)return;key=k;base='kb'+hex(r[0]).slice(0,28);tok=hex(r[2]).slice(0,20);/* 새로고침해도 같은 이름을 바로 다시 쓰게 */myId=mode==='t'?base+'t':base+'p'+ph;conn();});}).catch(function(){});}
  /* 서로 찾기: PeerJS(peerjs.min.js, MIT). 폰이 태블릿에 글 통로를 하나 열어 두고, 모든 글은 그 위에 한 번 더 잠가서 보낸다 */
- function conn(){var g=gen,q;clearTimeout(wT);if(!key||pj)return;try{q=pj=new Peer(myId,Object.assign({debug:0,config:{iceServers:ICE}},window.KBPS||{}));}catch(e){pj=null;again();return;}
+ function conn(){var g=gen,q;clearTimeout(wT);if(!key||pj)return;try{q=pj=new Peer(myId,Object.assign({debug:0,token:tok,config:{iceServers:ICE}},window.KBPS||{}));}catch(e){pj=null;again();return;}
   q.on('open',function(){if(pj!==q)return;up=true;wait=2;link();cStat();});
   q.on('connection',function(c){if(pj!==q||mode!=='t'||c.peer.indexOf(base+'p')!==0){c.close();return;}wire(c);});
   q.on('disconnected',function(){if(pj!==q||q.destroyed)return;up=false;cStat();setTimeout(function(){if(pj===q&&!q.destroyed&&q.disconnected)try{q.reconnect();}catch(e){}},wait*1e3);wait=Math.min(60,wait*2);});
