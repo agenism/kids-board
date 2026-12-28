@@ -19,7 +19,7 @@ function defaults(){
   meal:{on:true,times:['18:30','18:30','18:30','18:30','18:30','18:30','18:30']},
   events:{},off:{},vac:false,hw:{w:[],i:[]},log:{},stars:{w:0,i:0},total:{w:0,i:0},seen:{w:{},i:{}},wrong:{w:[],i:[]},
   rewards:[{n:'먹고 싶은 간식 고르기',c:100},{n:'저녁 메뉴 정하기',c:200},{n:'게임 시간 30분 추가',c:400},{n:'주말 나들이 장소 정하기',c:700},{n:'갖고 싶은 선물 고르기',c:1500}],
-  got:[],wish:{w:null,i:null},eng:{on:true,times:['08:35','07:55','07:55','07:55','07:55','07:55','08:35']},rot:{on:true,m:{today:1,week:10,month:20,quiz:1}},wx:null,wxp:'',area:'',schs:{},mine:{at:'',L:[],auto:false},evs:{},fired:{},story:{},cast:'',vol:85,night:{on:true,a:'22:00',b:'07:00'},bed:{on:false,a:'22:00',b:'07:00'}};
+  got:[],wish:{w:null,i:null},eng:{on:true,times:['08:35','07:55','07:55','07:55','07:55','07:55','08:35']},rot:{on:true,m:{today:1,week:10,month:20,quiz:1}},wx:null,wxp:'',area:'',schs:{},mine:{at:'',L:[],auto:false},evs:{},fired:{},story:{},cast:'',vol:85,night:{on:true,a:'22:00',b:'07:00'},call:{auto:false},bed:{on:false,a:'22:00',b:'07:00'}};
 }
 function clone(o){return JSON.parse(JSON.stringify(o));}
 var HOL={'2026-12-25':'성탄절','2027-01-01':'새해 첫날','2027-02-06':'설날 연휴','2027-02-07':'설날','2027-02-08':'설날 연휴','2027-02-09':'대체공휴일','2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-03':'대체공휴일','2027-05-05':'어린이날','2027-05-13':'부처님 오신 날','2027-06-06':'현충일','2027-07-17':'제헌절','2027-07-19':'대체공휴일','2027-08-15':'광복절','2027-08-16':'대체공휴일','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체공휴일','2027-10-09':'한글날','2027-10-11':'대체공휴일','2027-12-25':'성탄절','2027-12-27':'대체공휴일'};
@@ -264,7 +264,7 @@ var SUN=(function(){var r='';for(var i=0;i<12;i++)r+='<rect x="95" y="4" width="
 /* ---------- 화면 ---------- */
 var ROT=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','게임']]:[]).concat([['star','별 가게']]),tabAt=Date.now(),tab='today',seg={},mo=0,wkAll='',setT='time',ek='w',ed=1,manualSeg={};
 function autoSeg(){var h=now().getHours();return h<12?'am':h<18?'pm':'ev';}
-var TABS=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','게임']]:[]).concat([['star','별 가게'],['story','밥상 이야기'],['set','설정']]);
+var TABS=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','게임']]:[]).concat(window.CALL?[['call','통화']]:[]).concat([['star','별 가게'],['story','밥상 이야기'],['set','설정']]);
 function tabsV(){return solo()?TABS.filter(function(t){return t[0]!=='set';}):TABS;}
 function nav(){$('#nav').innerHTML=tabsV().map(function(t){return'<button data-a="'+(t[0]==='story'?'stgo':'tab')+'" data-x="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+(t[0]==='school'?schWord():t[1])+'</button>';}).join('');}
 function dayEv(d){var k=ds(d),L=(S.events[k]||[]).map(function(e){return e.t;}).concat(window.SCH?schEv(k):[]);if(HOL[k])L.unshift(HOL[k]);return L;}
@@ -357,7 +357,7 @@ var keepV='';
 function keepS(m){var v=[tab,setT,ek,mo,window.EVT?evr+'|'+evc+'|'+evk:'',window.SCH?schW:'',window.GAME?sSub:'',quiz?1:0].join('/'),same=v===keepV,L=[];keepV=v;if(!same)return function(){};
  [].forEach.call(m.querySelectorAll('*'),function(e){if((e.scrollTop>0||e.scrollLeft>0)&&typeof e.className==='string'&&e.className){var q='.'+e.className.trim().split(/\s+/)[0];L.push([q,[].indexOf.call(m.querySelectorAll(q),e),e.scrollTop,e.scrollLeft]);}});var t=m.scrollTop;
  return function(){L.forEach(function(x){var e=m.querySelectorAll(x[0])[x[1]];if(e){e.scrollTop=x[2];e.scrollLeft=x[3];}});if(t)m.scrollTop=t;};}
-function render(){edSort();document.body.classList.toggle('slim',tab==='set'||tab==='story'||(tab==='quiz'&&!!quiz));document.body.classList.toggle('home',tab==='today');document.body.classList.toggle('mth',/^(month|school|evt|star)$/.test(tab));nav();topBar();var m=$('#main');m.className='v-'+tab+(quiz&&tab==='quiz'?' play':'');var keep=keepS(m);m.innerHTML={today:vToday,week:vWeek,month:vMonth,quiz:vQuiz,game:window.GAME&&vGame,evt:window.EVT&&vEvt,school:window.SCH&&vSch,star:vStar,story:vStory,set:vSet}[tab]();snapRows();keep();}
+function render(){edSort();document.body.classList.toggle('slim',tab==='set'||tab==='story'||(tab==='quiz'&&!!quiz));document.body.classList.toggle('home',tab==='today');document.body.classList.toggle('mth',/^(month|school|evt|star)$/.test(tab));nav();topBar();var m=$('#main');m.className='v-'+tab+(quiz&&tab==='quiz'?' play':'');var keep=keepS(m);m.innerHTML={today:vToday,week:vWeek,month:vMonth,quiz:vQuiz,game:window.GAME&&vGame,call:window.CALL&&vCall,evt:window.EVT&&vEvt,school:window.SCH&&vSch,star:vStar,story:vStory,set:vSet}[tab]();snapRows();keep();}
 
 /* ---------- 우리 동네: 고른 지역 이름으로 네이버 검색을 연다 ---------- */
 var SIDO=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
@@ -511,12 +511,13 @@ function night(){var t=hm(now()),s=S.night,in_=role==='board'&&s.on&&(s.a>s.b?(t
 var ROTD={week:90,month:60,school:90,quiz:90,evt:120,game:60,star:90},rotHold=0;
 function rotS(k){var v=S.rot.s&&S.rot.s[k];return v===undefined?ROTD[k]||60:v;}
 function rotNow(d){var x=d.getMinutes()*60+d.getSeconds()-3000,L,n=0,i;if(!S.rot.on||x<0)return'today';L=ROT.slice(1).filter(function(t){return rotS(t[0])>0&&(t[0]!=='school'||schSoon());});L.forEach(function(t){n+=rotS(t[0]);});x=x/600*n;for(i=0;i<L.length;i++){x-=rotS(L[i][0]);if(x<0)return L[i][0];}return'today';}
-function rotate(){var t=Date.now();if(talking||cur||window.G||dic.on||$('#modal').className||isN){rotHold=t;return;}if(role!=='board'||t-Math.max(lastTouch,rotHold)<(quiz?6e5:18e4))return;var x=rotNow(now());if(tab!==x)A.tab(x);}
+function rotate(){var t=Date.now();if(talking||cur||window.G||window.CS||dic.on||$('#modal').className||isN){rotHold=t;return;}if(role!=='board'||t-Math.max(lastTouch,rotHold)<(quiz?6e5:18e4))return;var x=rotNow(now());if(tab!==x)A.tab(x);}
 function tick(){clk();goCount();check();bed();night();if(bedOn&&isN&&$('#modal').className)closeModal();var m=hm(now());if(m!==lastMin){lastMin=m;netTick();if(role==='board'&&!document.hidden)awake();if(m==='00:00'||m==='03:00'){prune();save();sync();}
   if(tab==='today'&&!cur)render();else if(tab!=="set")topBar();}
  rotate();
  if(quiz&&Date.now()-lastTouch>6e5){quiz=null;render();}}
 function size(){var w=innerWidth,h=innerHeight,nar=w<760||w<h;document.documentElement.style.fontSize=(nar?Math.min(w/39,15):Math.min(w/80,h/50))+'px';document.body.classList.toggle('nar',nar);}
+if(window.CACT)(function(){for(var k in CACT)A[k]=CACT[k];})();
 /* 처음 온 사람: 소개, 구경하기, 설치 방법, 친구에게 알리기 */
 var LINK='https://agenism.github.io/kids-board/',MAKER='https://www.instagram.com/vibe.wani',DEMO=false;
 var UA=navigator.userAgent||'',INAPP=/Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(inapp|Line\//i.test(UA),IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
@@ -527,7 +528,7 @@ function guide(){var g=function(t,L){return'<h3>'+t+'</h3><ol>'+L.map(function(x
  +g('아이패드, 아이폰',['사파리에서 이 주소를 열어요.','공유 버튼을 누르고 <b>홈 화면에 추가</b>를 눌러요.','홈 화면 아이콘으로 다시 열고 아이 정보를 넣어요. 사파리에서 넣은 내용은 따라오지 않아요.','아이패드는 <b>자동 잠금</b>을 <b>안 함</b>으로 바꿔요.'])
  +'</div><div><h3>로그인은 필요 없어요</h3><p>학교를 고르면 급식과 학사일정이, 사는 곳을 고르면 날씨와 행사가 저절로 나와요. 퀴즈와 이야기는 날마다 새로 와요.</p><h3>꼭 알아 두세요</h3><p>보드가 화면에 열려 있어야 알림이 울려요. 중요한 약속은 휴대폰 알람도 같이 맞춰 주세요.</p><p>기기마다 따로 저장돼요. 다른 기기로 옮기려면 설정의 기타에서 코드를 복사하세요.</p></div></div><button class="big" data-a="cpl">주소 복사</button> <button class="big ghost" data-a="mx">닫기</button>');$('.mb').className='mb wide';}
 function shr(){modal('<div class="evm"><div><h2>친구에게 알려 주기</h2><p>카카오톡에 붙여 넣거나, 태블릿 카메라로 비추면 열려요. 우리 집 내용은 함께 가지 않아요.</p><button class="big" data-a="cpl">주소 복사</button></div><div class="qr">'+evQR(LINK)+'<small>카메라로 비추면 열려요</small></div></div><button class="big ghost" data-a="mx">닫기</button>');}
-function priv(){modal('<h2>내 정보는 어디에 저장되나요?</h2><div class="gd"><p>아이 이름, 시간표, 별은 <b>이 기기의 브라우저 안에만</b> 저장돼요. 만든 사람도, 링크를 보낸 사람도 볼 수 없어요.</p><p>인터넷 사용 기록이나 사이트 데이터를 지우면 함께 지워져요. 설정의 기타에서 <b>코드 복사</b>를 해 두면 되살릴 수 있어요.</p><p>급식은 교육부 공개 자료에서, 날씨는 노르웨이 기상청에서 받아요. 이때 고른 학교와 시·도만 보내고 아이 이름은 보내지 않아요. 게임 영상은 저장하거나 보내지 않아요.</p></div><button class="big" data-a="mx">닫기</button>');}
+function priv(){modal('<h2>내 정보는 어디에 저장되나요?</h2><div class="gd"><p>아이 이름, 시간표, 별은 <b>이 기기의 브라우저 안에만</b> 저장돼요. 만든 사람도, 링크를 보낸 사람도 볼 수 없어요.</p><p>인터넷 사용 기록이나 사이트 데이터를 지우면 함께 지워져요. 설정의 기타에서 <b>코드 복사</b>를 해 두면 되살릴 수 있어요.</p><p>급식은 교육부 공개 자료에서, 날씨는 노르웨이 기상청에서 받아요. 이때 고른 학교와 시·도만 보내고 아이 이름은 보내지 않아요. 게임 영상은 저장하거나 보내지 않아요.</p><p>통화 영상과 소리는 두 기기 사이에서만 잠긴 채로 오가고 저장하지 않아요. 서로를 찾는 신호와, 바로 이어지지 않을 때의 잠긴 영상만 공개 무료 서버(PeerJS)를 거쳐요.</p></div><button class="big" data-a="mx">닫기</button>');}
 function cpl(){var ok=function(){toast('주소를 복사했어요');},no=function(){modal('<h2>주소를 길게 눌러 복사하세요</h2><input id="lk" class="cd" style="height:auto" readonly><button class="big" data-a="mx">닫기</button>');$('#lk').value=LINK;$('#lk').select();try{if(document.execCommand('copy'))ok();}catch(e){}};try{navigator.clipboard.writeText(LINK).then(ok,no);}catch(e){no();}}
 /* 구경하기: 예시 아이 둘. 아무것도 저장하지 않는다 */
 function demo(){DEMO=true;S=defaults();S.kids=[mkKid('w','하늘','유치원 6세','b'),mkKid('i','바다','초3','g')];S.area='서울';S.stars={w:128,i:236};var add=function(k,ds_,t,e,n,q){ds_.forEach(function(d){k.week[d].push(it(t,e,n,q,10));k.week[d].sort(function(a,b){return a.t<b.t?-1:1;});});};
@@ -587,4 +588,4 @@ function mute(){setTimeout(function(){$('#unmute').className=role==='board'&&Snd
 document.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){var r=b.getAttribute('data-r');begin(r);if(r==='board'){Snd.unlock();awake();if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}});});
 function ready(){$('#gmsg').textContent='이 기기를 어떻게 쓸까요?';$('#gbtn').hidden=false;var o=ls('kb-role');if(!isNew&&['board','edit','w','i'].indexOf(o)>=0&&(o!=='i'||S.kids[1]))begin(o);mute();tick();setInterval(tick,1000);}
 (function(){if(load()){try{S.fired=JSON.parse(ls('kb-fired'))||S.fired;}catch(e){}prune();}else{isNew=true;}
- gateKids();ready();if(isNew)hello();netGo();})();
+ gateKids();ready();if(isNew)hello();netGo();cLink();})();
