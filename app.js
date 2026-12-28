@@ -51,7 +51,7 @@ function load(){try{var o=JSON.parse(localStorage.getItem('kb-data'));return o?m
 /* 모르는 항목은 버리고, 형식이 맞는 것만 받는다 */
 function clean(v){return typeof v==='string'?v.replace(/[<>"]/g,'').slice(0,400):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.keys(v).reduce(function(o,k){if(k!=='__proto__')o[clean(k)]=clean(v[k]);return o;},{}):v;}
 function merge(o){o=clean(o);if(!o||!Array.isArray(o.kids)||!o.kids.length||o.kids.length>2||!o.kids.every(function(k,i){return k&&k.id===(i?'i':'w')&&k.name&&k.week&&k.ck;}))return false;var d=defaults();for(var k in d)if(o[k]!==undefined&&o[k]!==null&&typeof o[k]===(d[k]===null?typeof o[k]:typeof d[k])&&Array.isArray(o[k])===Array.isArray(d[k]))d[k]=o[k];d.kids.forEach(function(q){q.bank=bankOf(q.grade);});S=d;return true;}
-function refresh(){var a=document.activeElement;if(!role||cur||quiz||$('#modal').className||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;render();}
+function refresh(){var a=document.activeElement;if(!role||cur||edP||quiz||$('#modal').className||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;render();}
 function kid(id){return S.kids[1]&&S.kids[1].id===id?S.kids[1]:S.kids[0];}
 function oneV(){return kidsV().length<2;}
 function solo(){return role==='w'||role==='i';}
@@ -352,7 +352,12 @@ function vSet(){if(Date.now()>unlocked)return'<div class="lock"><h2>부모님 �
 /* 목록 줄이 반쯤 잘려 보이지 않게, 칸 높이에 온전한 줄만 들어가도록 줄 높이를 맞춘다 */
 function snapRows(){if(document.body.classList.contains('nar'))return;document.querySelectorAll('.scl,.rw').forEach(function(e){var f=e.children[0];if(!f||e.scrollHeight<=e.clientHeight+1)return;var g=parseFloat(getComputedStyle(e).rowGap)||0,H=e.clientHeight,n=Math.max(1,Math.floor((H+g)/(f.offsetHeight+g)));e.style.gridAutoRows=((H-g*(n-1))/n)+'px';});
  var m=$('.ml5'),z=1.5;if(m)while(z>1.1&&[].some.call(m.children,function(c){return c.scrollHeight>c.clientHeight+1;})){z-=.05;m.style.setProperty('--mz',z+'rem');}}
-function render(){document.body.classList.toggle('slim',tab==='set'||tab==='story'||(tab==='quiz'&&!!quiz));document.body.classList.toggle('home',tab==='today');document.body.classList.toggle('mth',/^(month|school|evt|star)$/.test(tab));nav();topBar();var m=$('#main');m.className='v-'+tab+(quiz&&tab==='quiz'?' play':'');m.innerHTML={today:vToday,week:vWeek,month:vMonth,quiz:vQuiz,game:window.GAME&&vGame,evt:window.EVT&&vEvt,school:window.SCH&&vSch,star:vStar,story:vStory,set:vSet}[tab]();snapRows();}
+/* 화면을 다시 그려도 보던 자리를 지킨다. 탭이나 고른 조건이 바뀌면 맨 위부터 */
+var keepV='';
+function keepS(m){var v=[tab,setT,ek,mo,window.EVT?evr+'|'+evc+'|'+evk:'',window.SCH?schW:'',window.GAME?sSub:'',quiz?1:0].join('/'),same=v===keepV,L=[];keepV=v;if(!same)return function(){};
+ [].forEach.call(m.querySelectorAll('*'),function(e){if((e.scrollTop>0||e.scrollLeft>0)&&typeof e.className==='string'&&e.className){var q='.'+e.className.trim().split(/\s+/)[0];L.push([q,[].indexOf.call(m.querySelectorAll(q),e),e.scrollTop,e.scrollLeft]);}});var t=m.scrollTop;
+ return function(){L.forEach(function(x){var e=m.querySelectorAll(x[0])[x[1]];if(e){e.scrollTop=x[2];e.scrollLeft=x[3];}});if(t)m.scrollTop=t;};}
+function render(){edSort();document.body.classList.toggle('slim',tab==='set'||tab==='story'||(tab==='quiz'&&!!quiz));document.body.classList.toggle('home',tab==='today');document.body.classList.toggle('mth',/^(month|school|evt|star)$/.test(tab));nav();topBar();var m=$('#main');m.className='v-'+tab+(quiz&&tab==='quiz'?' play':'');var keep=keepS(m);m.innerHTML={today:vToday,week:vWeek,month:vMonth,quiz:vQuiz,game:window.GAME&&vGame,evt:window.EVT&&vEvt,school:window.SCH&&vSch,star:vStar,story:vStory,set:vSet}[tab]();snapRows();keep();}
 
 /* ---------- 우리 동네: 고른 지역 이름으로 네이버 검색을 연다 ---------- */
 var SIDO=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
@@ -467,19 +472,27 @@ var A={
 };
 function needPinAlarm(){askPin('부모님 비밀번호',function(v){if(v===S.pin){closeModal();if(cur&&cur.key==='t')cur.stop=true;endAlarm();}else{pinBuf='';pinTitle='비밀번호가 달라요';drawPin();}});}
 document.addEventListener('click',function(e){lastTouch=Date.now();var b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled)return;if(Date.now()<unlocked)unlocked=Date.now()+5*6e4;A[b.getAttribute('data-a')](b.getAttribute('data-x'),b.getAttribute('data-k'));});
+/* 글자나 시간을 치는 칸: 컴퓨터에서는 숫자 하나마다 change가 온다. 값은 바로 저장하되, 칸에서 완전히 나온 뒤에 줄을 정리하고 화면을 새로 그린다 */
+var edP=null;
+function typing(e){return!!e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&!/^(checkbox|radio|range|file|button)$/.test(e.type)&&!!e.getAttribute('data-c');}
+function edSort(){if(!edP)return;edP=null;S.kids.forEach(function(k){Object.keys(k.week).forEach(function(d){k.week[d].sort(function(p,q){return p.t<q.t?-1:p.t>q.t?1:0;});});});save();}
+document.addEventListener('focusout',function(e){if(!typing(e.target))return;if(e.target.type==='time'&&!e.target.value)edP=edP||{};setTimeout(function(){if(!edP||typing(document.activeElement))return;var ch=edP.ch;render();if(ch)toast('저장했어요');},200);});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'&&typing(e.target))e.target.blur();});
 document.addEventListener('change',function(e){if(e.target.id==='scf'){schRead(e.target.files);return;}var c=e.target.getAttribute('data-c');if(!c)return;if(c==='gfile'){gFile(e.target.files[0]);return;}if(c==='gsong'){gs=e.target.value;render();return;}var v=e.target.type==='checkbox'?e.target.checked:e.target.value,a=c.split(':'),k=kid(ek);unlocked=Date.now()+5*6e4;
- if(e.target.type==='time'&&!v&&!(a[0]==='w'&&a[1]==='e')){render();return;}
- if(a[0]==='w'){var x=k.week[ed][+a[2]];x[a[1]]=a[1]==='al'?+v:v;k.week[ed].sort(function(p,q){return p.t<q.t?-1:p.t>q.t?1:0;});}
+ if(e.target.type==='time'&&!v&&!(a[0]==='w'&&a[1]==='e')){edP=edP||{};return;}
+ if(a[0]==='w'){var x=k.week[ed][+a[2]];x[a[1]]=a[1]==='al'?+v:v;if(!typing(e.target))edP={};}
  else if(a[0]==='vac')S.vac=v;else if(a[0]==='ck')k.ck[a[1]]=v.split('\n').map(function(s){return s.trim();}).filter(Boolean);
  else if(a[0]==='wk')S.wake[a[1]]=v;else if(a[0]==='voice'){S.voice=v;say(v==='aunt'?'안녕? 이제부터 내가 알려 줄게.':VOICE[v].hi+'안녕, 나는 '+VOICE[v].n+'야!');}else if(a[0]==='vol'){S.vol=+v;if(N)N.setVolume(+v);}
  else if(a[0]==='rw')S.rewards[+a[2]][a[1]]=a[1]==='c'?Math.max(1,+v||1):v;else if(a[0]==='meal'){if(a[1]==='on')S.meal.on=v;else S.meal.times[+a[1]]=v;}else if(a[0]==='wxp')S.wxp=v.trim()||S.wxp;else if(a[0]==='eng'){if(a[1]==='on')S.eng.on=v;else S.eng.times[+a[1]]=v;}else if(a[0]==='rot'){if(a[1]==='on')S.rot.on=v;else{S.rot.s=S.rot.s||{};S.rot.s[a[1]]=+v;}}else if(a[0]==='nt')S.night[a[1]]=v;else if(a[0]==='bed'){if(v!=='')S.bed[a[1]]=v;}
- save();sync();if(a[0]!=='ck'&&a[0]!=='rw')render();});
+ if(typing(e.target))edP={ch:1};save();sync();if(typing(e.target)){if(document.activeElement!==e.target)setTimeout(function(){if(edP&&!typing(document.activeElement)){render();toast('저장했어요');}},200);}else render();});
 window.onCastList=function(){if(tab==='set'&&setT==='google'&&Date.now()<unlocked)render();};
 window.onCastFail=function(){toast('구글 홈에 연결하지 못해 태블릿이 말해요');};
 window.onMusicPicked=function(){S.wake.song='file';save();if(tab==='set')render();};
 
 /* ---------- 매초 ---------- */
 var lastTouch=Date.now(),nightWake=0,isN=null;
+/* 누르기뿐 아니라 훑어보기(스크롤)도 쓰는 중으로 본다 */
+['touchstart','touchmove','wheel','keydown'].forEach(function(n){document.addEventListener(n,function(){lastTouch=Date.now();},{capture:true,passive:true});});
 /* 밤 잠금: S.bed 시간에는 부모님 비밀번호를 눌러야 쓸 수 있다. 태블릿과 아이 폰만 잠그고 부모님 폰은 그대로. 알람은 잠겨 있어도 울린다 */
 var bedOn=null,bedOk=0,bedBad=0,bedWait=0,bedMin='';
 function bedIn(t){var s=S.bed;return s.on&&s.a!==s.b&&(s.a>s.b?(t>=s.a||t<s.b):(t>=s.a&&t<s.b));}
@@ -559,7 +572,7 @@ window.onresize=size;size();S=defaults();try{S.fired=JSON.parse(ls('kb-fired'))|
 /* 화면 꺼짐 막기, 소리 허용 */
 /* 화면 켜 두기: 풀리면 1분 안에 다시 잡는다 */
 var vid=null,wl=null;function awake(){try{if(navigator.wakeLock&&(!wl||wl.released))navigator.wakeLock.request('screen').then(function(l){wl=l;}).catch(function(){});}catch(e){}if(!vid){vid=document.createElement('video');vid.src='awake.mp4';vid.loop=true;vid.setAttribute('playsinline','');}if(!vid.paused)return;var p=vid.play();if(p)p.catch(function(){});}
-document.addEventListener('visibilitychange',function(){if(!document.hidden){if(role==='board')awake();}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){lastTouch=Date.now();/* 신청 페이지를 보고 돌아왔을 때 바로 오늘 화면으로 넘어가지 않게 */if(role==='board')awake();}});
 /* 전체 화면: 풀려 있으면 누를 때마다 다시 켠다. 설정에서 끄면 그대로 둔다 */
 var fsOff=false,fsWas=false;document.addEventListener('fullscreenchange',function(){if(document.fullscreenElement)fsWas=true;});
 function full(){var e=document.documentElement;if(document.fullscreenElement||!e.requestFullscreen)return;try{var p=e.requestFullscreen({navigationUI:'hide'});if(p)p.catch(function(){});}catch(x){}}
@@ -568,7 +581,7 @@ function fsBack(){if(!fsOff&&!dic.on&&role&&(role!=='edit'||fsWas))full();}
 ['click','pointerup','touchend'].forEach(function(n){document.addEventListener(n,function(e){if(e.target.closest&&e.target.closest('a,input,select,textarea,[data-a=full]'))return;fsBack();},n!=='click');});
 
 function keyMic(){return!fsOff&&(role==='board'||solo()||!!document.fullscreenElement);}
-function begin(r){role=r;var first=fresh&&(r==='board'||r==='edit');if(first)fresh=false;setTimeout(bed,0);document.body.classList.toggle('solo',solo());if(solo()&&tab==='set')tab='today';ls('kb-role',r);$('#gate').className='off';render();if(first)nextSteps();}
+function begin(r){role=r;var first=fresh&&(r==='board'||r==='edit');if(first)fresh=false;setTimeout(bed,0);document.body.classList.toggle('solo',solo());if(solo()&&tab==='set')tab='today';if(window.EVT)evBack();ls('kb-role',r);$('#gate').className='off';render();if(first)nextSteps();}
 document.addEventListener('pointerup',function(){if(role==='board'){Snd.unlock();awake();mute();}});
 function mute(){setTimeout(function(){$('#unmute').className=role==='board'&&Snd.locked()?'on':'';},300);}
 document.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){var r=b.getAttribute('data-r');begin(r);if(r==='board'){Snd.unlock();awake();if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}});});
