@@ -264,7 +264,7 @@ var SUN=(function(){var r='';for(var i=0;i<12;i++)r+='<rect x="95" y="4" width="
 /* ---------- 화면 ---------- */
 var ROT=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','게임']]:[]).concat([['star','별 가게']]),tabAt=Date.now(),tab='today',seg={},mo=0,wkAll='',setT='time',ek='w',ed=1,manualSeg={};
 function autoSeg(){var h=now().getHours();return h<12?'am':h<18?'pm':'ev';}
-var TABS=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','게임']]:[]).concat(window.CALL?[['call','통화']]:[]).concat([['star','별 가게'],['story','밥상 이야기'],['set','설정']]);
+var TABS=[['today','오늘'],['week','주간'],['month','월간']].concat(window.SCH?[['school','학교']]:[]).concat([['quiz','퀴즈']]).concat(window.EVT?[['evt','행사']]:[]).concat(window.GAME?[['game','게임']]:[]).concat([['star','별 가게'],['story','밥상 이야기'],['set','설정']]);
 function tabsV(){return solo()?TABS.filter(function(t){return t[0]!=='set';}):TABS;}
 function nav(){$('#nav').innerHTML=tabsV().map(function(t){return'<button data-a="'+(t[0]==='story'?'stgo':'tab')+'" data-x="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+(t[0]==='school'?schWord():t[1])+'</button>';}).join('');}
 function dayEv(d){var k=ds(d),L=(S.events[k]||[]).map(function(e){return e.t;}).concat(window.SCH?schEv(k):[]);if(HOL[k])L.unshift(HOL[k]);return L;}
@@ -272,7 +272,7 @@ function dayEv(d){var k=ds(d),L=(S.events[k]||[]).map(function(e){return e.t;}).
 function topBar(){var d=now(),h=HOL[ds(d)],ev=dayEv(d),te=dayEv(addD(d,1)),k=ds(ev.length||!te.length?d:addD(d,1)),L=ev.length?ev:te,c='';
  var lu=window.SCH&&schLine();if(lu)c+='<button class="tc" data-a="scm" data-x="'+lu.k+'"><small class="y">'+lu.l+'</small><span>'+esc(lu.m.slice(0,L.length?3:5).join(', '))+'</span></button>';
  if(L.length)c+='<button class="tc" data-a="day" data-x="'+k+'"><small>'+(ev.length?'오늘 일정':'내일 일정')+'</small><span>'+esc(L.join(', '))+'</span></button>';
- $('#top').innerHTML='<div class="tm"><p class="'+(h||!d.getDay()?'red':'')+'">'+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일</p><div><small id="ap"></small><b id="clk"></b></div></div><div class="tmd'+(c?'':' only')+'"><em id="mnr">'+esc(nth(MN))+'</em>'+(c?'<div class="tcs">'+c+'</div>':'')+'</div><div class="sts">'+kidsV().map(function(k){return'<button data-a="tab" data-x="star" class="st k'+k.id+'">'+face(k.id)+'<b>★ '+S.stars[k.id]+'</b></button>';}).join('')+'</div>'+wxStrip();clk();fitMn();}
+ $('#top').innerHTML='<div class="tm"><p class="'+(h||!d.getDay()?'red':'')+'">'+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일</p><div><small id="ap"></small><b id="clk"></b></div></div><div class="tmd'+(c?'':' only')+'"><em id="mnr">'+esc(nth(MN))+'</em>'+(c?'<div class="tcs">'+c+'</div>':'')+'</div><div class="stw">'+(window.CALL?cBtn():'')+'<div class="sts">'+kidsV().map(function(k){return'<button data-a="tab" data-x="star" class="st k'+k.id+'">'+face(k.id)+'<b>★ '+S.stars[k.id]+'</b></button>';}).join('')+'</div></div>'+wxStrip();clk();fitMn();}
 /* 예절 한마디가 한 줄에 들어가게 글자를 줄인다 */
 function fitMn(){var e=$('#mnr'),z=2.6;if(!e)return;do{e.style.fontSize=z+'rem';z-=.1;}while(e.scrollWidth>e.clientWidth+1&&z>1.3);}
 /* 날씨: 예약 작업이 board/wx에 {at,place,now:{t,c},days:[{d,hi,lo,p,c}]}를 써 준다 */
