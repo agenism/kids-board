@@ -348,11 +348,9 @@ html.sk2[data-sk][data-md],html.sk3[data-sk][data-md],html.sk4[data-sk][data-md]
 .nar .skg{grid-template-columns:1fr 1fr}.nar .skh{flex-wrap:wrap}.nar .skh .hint{margin:.6rem 0 0}
 .sk3 #gbtn button{box-shadow:0 0 0 .25rem var(--bart)}
 
-/* 날씨 줄이 켜진 가로 화면: 위를 얇게 해서 체크하는 칸을 넓힌다 */
+/* 날씨 줄이 켜진 가로 화면: 날씨는 그대로 두고(6일치) 나머지를 조금씩 줄여 체크하는 칸을 넓힌다 */
 .ww small{white-space:nowrap}
-.wxn.home:not(.nar) .wx{height:3.4rem;grid-template-columns:27rem minmax(0,1fr)}.wxn.home:not(.nar) .wx .wn0 svg{width:3rem;height:3rem}.wxn.home:not(.nar) .wn0>div:not(.wt0){display:flex;align-items:baseline}.wxn.home:not(.nar) .wn0 small{margin-right:.4rem}.wxn.home:not(.nar) .wx .wn0 b{font-size:2.2rem}.wxn.home:not(.nar) .wt0{display:flex;flex-direction:column}.wxn.home:not(.nar) .wx .wt0 span{font-size:1.35rem;line-height:1.15}.wxn.home:not(.nar) .wt0 small{font-size:1.15rem;margin:0}
-.wxn.home:not(.nar) .ww div{display:flex;align-items:center;justify-content:center;padding:0 .3rem}.wxn.home:not(.nar) .ww small{font-size:1.2rem;letter-spacing:-.04em}.wxn.home:not(.nar) .ww svg{width:1.9rem!important;height:1.9rem!important;margin:0 .3rem!important}.wxn.home:not(.nar) .wx .ww b{font-size:1.45rem;letter-spacing:-.03em}.wxn.home:not(.nar) .ww i{font-size:1.15rem;margin-left:.2rem}
-.wxn.home:not(.nar) .ww div:nth-child(n+5){display:none}.sk5 .wxn.home:not(.nar) .wx{grid-template-columns:25rem minmax(0,1fr)}
+.sk5 .wxn.home:not(.nar) .wx{grid-template-columns:22rem minmax(0,1fr);grid-gap:.5rem}.sk5 .wxn.home:not(.nar) .ww{grid-gap:.3rem}.sk5 .wxn.home:not(.nar) .ww div{padding:.2rem .5rem}.sk5 .wxn.home:not(.nar) .ww small{font-size:1.2rem;letter-spacing:-.05em}.sk5 .wxn.home:not(.nar) .ww svg{width:1.8rem!important;height:1.8rem!important}.sk5 .wxn.home:not(.nar) .wx .ww b{font-size:1.45rem;letter-spacing:-.05em}.sk5 .wxn.home:not(.nar) .ww i{font-size:1.1rem;margin-left:.15rem}.sk5 .wxn.home:not(.nar) .wx .wt0 span{font-size:1.25rem;letter-spacing:-.05em}.sk5 .wxn.home:not(.nar) .wt0 small{font-size:1.15rem}.sk5 .wxn.home:not(.nar) .wx .wn0{padding:0 .8rem 0 .4rem}.sk5 .wxn.home:not(.nar) .wx .wn0 svg{width:3.2rem;height:3.2rem;margin-right:.3rem}
 .wxn:not(.nar) .td0 .next{height:5.2rem!important}.wxn:not(.nar) .td0 .nn{font-size:3rem}.wxn:not(.nar) .td0 .nt b{font-size:2.9rem;line-height:1.05}.wxn:not(.nar) .td0 .nt span{font-size:1.4rem}.sk5 .wxn:not(.nar) .td0 .next{height:auto!important}
 .sk2 .wxn.home:not(.nar),.sk4 .wxn.home:not(.nar),.sk6 .wxn.home:not(.nar),.sk8 .wxn.home:not(.nar){grid-template-rows:auto minmax(0,1fr) 5rem}.sk7 .wxn.home:not(.nar){grid-template-rows:auto minmax(0,1fr) 5.6rem}.sk7 .wxn.home:not(.nar) #nav .ic3{width:3rem;height:3rem}
 .sk8 .wxn.home:not(.nar) #top{padding-top:.6rem;padding-bottom:1.2rem}.sk7 .wxn:not(.nar) .td0 .next .ic3{width:4rem;height:4rem}
@@ -362,7 +360,7 @@ html.sk2[data-sk][data-md],html.sk3[data-sk][data-md],html.sk4[data-sk][data-md]
 .sk4 .wxn:not(.nar) .td0 .cks:not(.few){grid-template-columns:1fr 1fr;grid-gap:0 1.4rem}
 .sk6 body:not(.nar) .td0 .kid{grid-template-columns:13rem minmax(0,1fr)}.sk6 body:not(.nar) .td0 .cks:not(.few){grid-template-columns:1fr 1fr}.sk6 body:not(.nar) .td0 .cks:not(.few) .ck{font-size:1.55rem;letter-spacing:-.04em;padding:0 .6rem}.sk6 body:not(.nar) .td0 .cks:not(.few) .ck em{width:2.2rem;height:2.2rem;margin-right:.5rem}
 .sk6 body:not(.nar) .td0 .cks:not(.few) .ck{position:relative}.sk6 body:not(.nar) .td0 .cks:not(.few) .ckx{position:absolute;right:-.1rem;top:-.1rem;font-size:0;padding:.05rem .45rem;border-radius:0 .9rem 0 .6rem}.sk6 body:not(.nar) .td0 .cks:not(.few) .ckx::before{content:"★2";font-size:1.05rem}
-.sk5 .wxn.home:not(.nar) .ww div:nth-child(n+4){display:none}.sk5 .wxn.home:not(.nar) .two.td0{grid-gap:.9rem;padding-top:.2rem}.sk5 .wxn.home:not(.nar) .td0 .kid{grid-row-gap:.55rem;padding-top:.7rem}
+.sk5 .wxn.home:not(.nar) .two.td0{grid-gap:.9rem;padding-top:.2rem}.sk5 .wxn.home:not(.nar) .td0 .kid{grid-row-gap:.55rem;padding-top:.7rem}
 .tlc .tb.sm1{overflow:visible;padding:0}.tlc .tb.sm1 b{overflow:visible;font-size:1.25rem;letter-spacing:-.07em;flex:0 1 auto;min-width:min-content;max-width:none;word-break:keep-all}
 .sk2.lt .ww path[fill="#fff"],.sk4.lt .ww path[fill="#fff"],.sk5.lt .ww path[fill="#fff"],.sk7.lt .ww path[fill="#fff"],.sk8.lt .ww path[fill="#fff"],.sk9.lt .ww path[fill="#fff"]{fill:#A9B9D6}
 .sk6 .wxn:not(.nar) .td0 .nn{font-size:2.5rem}.sk6 .wxn:not(.nar) .td0 .nt b{font-size:2.5rem}.sk6 .wxn:not(.nar) .td0 .nt span{font-size:1.25rem}
