@@ -1,7 +1,7 @@
 /* 스킨: 디자인 10가지, 저마다 밝게(l)와 어둡게(d). 고른 것은 이 기기에만 남긴다(localStorage board-skin "번호l|d").
    색은 app.css 맨 위 [data-sk][data-md] 변수, 모양은 app.css 맨 아래 .sk번호 규칙. 새 화면을 만들 때는 색을 직접 쓰지 말고 변수를 쓴다.
    그림: skin/icons.webp(가로 8칸, 아래 IC 번호), skin/kid_b|g.webp, skin/season_*.webp */
-var SKN=[['1','기본','늘 쓰던 디자인'],['2','깔끔 카드','하얗고 시원하게'],['3','큰 글자','멀리서도 또렷하게'],['4','가는 선','선으로만 단정하게'],['5','시간줄','하루를 가로로 한눈에'],['6','하루 계획표','하루를 세로로 한눈에'],['7','말랑 그림','입체 그림과 파스텔'],['8','사계절 그림책','계절마다 다른 마을'],['9','공책과 칠판','밝게 공책, 어둡게 칠판'],['10','도트 게임','게임기 화면처럼']],
+var SKN=[['1','기본','원래 디자인에 시간줄'],['2','깔끔 카드','하얗고 시원하게'],['3','큰 글자','멀리서도 또렷하게'],['4','가는 선','선으로만 단정하게'],['5','시간줄','하루를 가로로 한눈에'],['6','하루 계획표','하루를 세로로 한눈에'],['7','말랑 그림','입체 그림과 파스텔'],['8','사계절 그림책','계절마다 다른 마을'],['9','공책과 칠판','밝게 공책, 어둡게 칠판'],['10','도트 게임','게임기 화면처럼']],
  SK=(function(){var v='';try{v=localStorage.getItem('board-skin')||'';}catch(e){}var m=/^(10|[1-9])([ld])$/.exec(v);return{n:m?m[1]:'1',m:m?m[2]:'l'};})();
 function skSeason(){var m=new Date().getMonth();return m<2||m>10?'winter':m<5?'spring':m<8?'summer':'autumn';}
 function skFont(n){var u=n==='9'?'https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap':n==='10'?'https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css':'';if(!u||document.getElementById('skf'+n))return;var l=document.createElement('link');l.rel='stylesheet';l.id='skf'+n;l.href=u;document.head.appendChild(l);}
@@ -16,8 +16,8 @@ function skFace(g){return SK.n==='7'?'<svg class="kf" viewBox="0 0 100 100" aria
 var SKT=[[/알림장|공책|노트/,11],[/간식|과일/,12],[/정리하|장난감|치우|책상/,13],[/이불|침대/,15],[/양치|치카|이 닦/,14],[/씻|비누/,10],[/샤워|목욕|머리 감/,19],[/아침|우유|밥|저녁 먹|점심/,16],[/옷|잠옷|양말/,17],[/가방|준비물/,18],[/영어/,23],[/수학|연산/,24],[/논술|글쓰|일기/,25],[/책|독서|읽/,20],[/숙제|문제집|학습지|공부/,21],[/수영/,22],[/태권|운동|체육|줄넘기/,28],[/잠|자기/,26]],SKK={eng:23,math:24,nonsul:25,swim:22,tkd:28,rope:28,hw:21,meal:27,quiz:4,school:3,life:26,art:21,code:6};
 function skTask(t){if(SK.n!=='7')return'';for(var i=0;i<SKT.length;i++)if(SKT[i][0].test(t))return ic3(SKT[i][1]);return ic3(29);}
 function skKind(k){return SK.n==='7'?ic3(SKK[k]===undefined?29:SKK[k]):'';}
-/* 하루 시간줄(5번 가로, 6번 세로). 지금 앞뒤 몇 시간만 크게 보여 준다. 겹치는 일정은 줄을 나눈다 */
-function skTl(){return SK.n==='5'?'h':SK.n==='6'?'v':'';}
+/* 하루 시간줄(1번과 5번 가로, 6번 세로). 지금 앞뒤 몇 시간만 크게 보여 준다. 겹치는 일정은 줄을 나눈다 */
+function skTl(){return SK.n==='5'||SK.n==='1'?'h':SK.n==='6'?'v':'';}
 function skLine(L,d,f,isNow){var v=SK.n==='6',nar=document.body.classList.contains('nar'),n=v?7:nar?5:8,H=d.getHours()+d.getMinutes()/60,s=Math.max(6,Math.min(d.getHours()-(v?1:2),24-n)),lanes=[],mn=v?.5:.34,B=[],o='',i;
  function hr(t){var a=t.split(':');return+a[0]+a[1]/60;}
  L.forEach(function(x){var a=hr(x.t),b=Math.max(hr(endOf(x)),a+mn);if(b<=s||a>=s+n)return;for(var j=0;j<lanes.length;j++)if(lanes[j]<=a+.01)break;lanes[j]=b;B.push({x:x,a:Math.max(a,s),b:Math.min(b,s+n),j:j});});

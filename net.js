@@ -50,6 +50,16 @@ function evTop(){if(evr==='find')return vFind();if(!S.area)return'<div class="ev
 /* 새 퀴즈, 행사: 하루 몇 번 다시 본다 */
 var netAt=0;function netGo(){netAt=Date.now();var v='?t='+Math.floor(Date.now()/18e5);getJ('data/more.json'+v).then(function(o){MORE=o;extras();if(role)refresh();},function(){});getJ('data/evt.json'+v).then(function(o){if(o&&Array.isArray(o.L))EVDB=o;if(role)refresh();},function(){});setWx();schSync(false);}
 function netTick(){if(Date.now()-netAt>3*36e5)netGo();else if(S.wx&&now()-new Date(S.wx.at)>2.2*36e5)setWx();}
+/* 새 판이 올라오면 스스로 다시 연다. 1분마다 index.html에 적힌 파일 이름표를 견주고, 아무도 안 쓰는 때(1분 넘게 손대지 않고 게임, 퀴즈, 통화, 알람, 창이 없을 때)에만 연다.
+   브라우저로 띄운 냉장고 태블릿은 다시 열면 알람 소리가 막히므로 화면을 다시 켰을 때만 연다. 앱은 괜찮다 */
+function upSig(t){return(t.match(/[\w.]+\.(?:js|css)\?[0-9a-f]{8}/g)||[]).sort().join();}
+var UPS='',upNew='',upAt=0,upIn=Date.now();
+window.addEventListener('DOMContentLoaded',function(){/* 뒤에 오는 파일까지 다 읽힌 뒤에 센다 */UPS=upSig([].map.call(document.querySelectorAll('script[src],link[href]'),function(e){return e.getAttribute('src')||e.getAttribute('href');}).join(' '));});
+function upBusy(){return talking||cur||window.G||window.CS||(window.dic&&dic.on)||quiz||tab==='set'||$('#modal').className||$('#game').className||$('#setup').className||isN||bedOn||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');}
+function upTry(back){if(!upNew||!role||DEMO||upBusy())return;if(!back&&(Date.now()-lastTouch<6e4||(role==='board'&&!N)))return;
+ try{var o=JSON.parse(sessionStorage.getItem('kb-up')||'[]');/* 같은 판으로 거듭 열지 않는다 */if(o[0]===upNew&&Date.now()-o[1]<9e5)return;sessionStorage.setItem('kb-up',JSON.stringify([upNew,Date.now()]));}catch(e){return;}save();location.reload();}
+function upTick(back){if(Date.now()-upAt<(back?1e4:5e4))return upTry(back);upAt=Date.now();fetch('index.html?u='+upAt,{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){var s=upSig(t);upNew=s&&UPS&&s!==UPS?s:'';upTry(back);}).catch(function(){});}
+document.addEventListener('visibilitychange',function(){if(document.hidden)upIn=Date.now();else if(Date.now()-upIn>3e4)upTick(true);});
 /* 앱으로 설치 */
 var INST=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INST=e;var b=$('#ibtn');if(b)b.hidden=false;});
 function instGo(){if(!INST)return;INST.prompt();INST=null;var b=$('#ibtn');if(b)b.hidden=true;}
