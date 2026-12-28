@@ -366,13 +366,11 @@ html.sk2[data-sk][data-md],html.sk3[data-sk][data-md],html.sk4[data-sk][data-md]
 .tlc .tb.sm1{overflow:visible;padding:0}.tlc .tb.sm1 b{overflow:visible;font-size:1.25rem;letter-spacing:-.07em;flex:0 1 auto;min-width:min-content;max-width:none;word-break:keep-all}
 .sk2.lt .ww path[fill="#fff"],.sk4.lt .ww path[fill="#fff"],.sk5.lt .ww path[fill="#fff"],.sk7.lt .ww path[fill="#fff"],.sk8.lt .ww path[fill="#fff"],.sk9.lt .ww path[fill="#fff"]{fill:#A9B9D6}
 .sk6 .wxn:not(.nar) .td0 .nn{font-size:2.5rem}.sk6 .wxn:not(.nar) .td0 .nt b{font-size:2.5rem}.sk6 .wxn:not(.nar) .td0 .nt span{font-size:1.25rem}
-/* 기본 스킨의 시간줄: 위에 하얀 띠로 두 아이를 함께 보여 주고, 이름과 지금 할 일은 한 줄로 */
-.sk1 .tlc,.sk1 .nar .tlh{--sy:#D6336C}.sk1.dk .tlc,.sk1.dk .nar .tlh{--sy:#FFD23F}
-.sk1 .tlc{border-radius:0;padding:1rem 1.6rem .55rem;--pd:var(--bg)}.sk1 .tlr+.tlr{margin-top:.4rem}.sk1 .tlr{background:none!important;grid-template-columns:10rem minmax(0,1fr)}.sk1 .tln{height:3.6rem}.sk1 .tln svg{width:3.4rem;height:3.4rem}.sk1 .tln b{font-size:2.4rem;color:var(--kc)}.sk1.dk .tln b{color:var(--kd)}
-.sk1 .tlc .tlh{height:3.6rem!important}.sk1 .tlc .tlr:last-child .tlh{height:5.3rem!important;padding-bottom:1.7rem!important}.sk1 .tlc .tb b{font-size:2rem}.sk1 .tlc .tb.sm1 b{font-size:1.45rem;letter-spacing:-.04em;line-height:1.05}.sk1 .tlc .tlb em{font-size:1.4rem}
-.sk1 body:not(.nar) .tcd{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.sk1 body:not(.nar) .tcd.one{grid-template-columns:minmax(0,1fr)}
-.sk1 body:not(.nar) .tcd .kid{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-gap:.55rem 1.4rem;padding:.7rem 1.5rem .8rem}.sk1 body:not(.nar) .tcd .acs{display:none}.sk1 body:not(.nar) .tcd .segs,.sk1 body:not(.nar) .tcd .cks{grid-column:1/3}
-.sk1 body:not(.nar) .tcd .next{height:4.2rem!important;padding:.4rem 1.2rem .4rem .7rem;border-radius:1.2rem}.sk1 body:not(.nar) .tcd .nn{font-size:2.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk1 body:not(.nar) .tcd .nt b{font-size:2.4rem;line-height:1}.sk1 body:not(.nar) .tcd .nt span{font-size:1.3rem}
+/* 기본 스킨의 시간줄: 아이마다 자기 칸 안에 하얀 띠로. 가로 화면에서는 이름과 지금 할 일을 한 줄로 */
+.sk1 .td0 .tlh{--sy:#D6336C}.sk1.dk .td0 .tlh{--sy:#FFD23F}
+.sk1 .tci .kid{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);grid-gap:.6rem 1.4rem;padding:.8rem 1.5rem .9rem}.sk1 .tci .acs{display:none}.sk1 .tci .tlh,.sk1 .tci .segs,.sk1 .tci .cks{grid-column:1/3}
+.sk1 .tci .next{height:4.4rem!important;padding:.4rem 1.2rem .4rem .7rem;border-radius:1.2rem}.sk1 .tci .nn{font-size:2.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk1 .tci .nt b{font-size:2.5rem;line-height:1}.sk1 .tci .nt span{font-size:1.35rem}
+.sk1 .tci .tlh{background:var(--card);border-radius:1.2rem;padding:1rem .9rem 2.1rem;height:7rem;--pd:var(--bg)}.sk1 .tci .tlb{border-radius:1rem}.sk1 .tci .tlb em{font-size:1.4rem;margin-top:.2rem}.sk1 .tci .tb b{font-size:1.9rem}.sk1 .tci .tb.sm1{overflow:visible;padding:0}.sk1 .tci .tb.sm1 b{overflow:visible;font-size:1.5rem;letter-spacing:-.04em;flex:none;max-width:none;white-space:nowrap}
 .sk1 .nar .tlh{background:var(--card);border-radius:1.4rem;padding:1.2rem 1rem 2.2rem;height:8.4rem;--pd:var(--bg)}.sk1 .nar .td0 .kid{grid-template-rows:auto auto auto auto minmax(0,1fr)}.sk1 .nar .tlh .tlb em{font-size:1.25rem}
 .tlh .tb.ln2 b{font-size:1.2rem!important;white-space:nowrap!important;line-height:1}.tlh .tb.ln2{border-radius:.6rem}
 

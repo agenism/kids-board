@@ -18,9 +18,9 @@ function skTask(t){if(SK.n!=='7')return'';for(var i=0;i<SKT.length;i++)if(SKT[i]
 function skKind(k){return SK.n==='7'?ic3(SKK[k]===undefined?29:SKK[k]):'';}
 /* 하루 시간줄(1번과 5번 가로, 6번 세로). 지금 앞뒤 몇 시간만 크게 보여 준다. 겹치는 일정은 줄을 나눈다 */
 function skTl(){return SK.n==='5'||SK.n==='1'?'h':SK.n==='6'?'v':'';}
-function skLine(L,d,f,isNow){var v=SK.n==='6',nar=document.body.classList.contains('nar'),n=v?7:nar?5:8,H=d.getHours()+d.getMinutes()/60,s=Math.max(6,Math.min(d.getHours()-(v?1:2),24-n)),lanes=[],mn=v?.5:.34,B=[],o='',i;
+function skLine(L,d,f,isNow){var v=SK.n==='6',nar=document.body.classList.contains('nar'),n=v?7:nar?5:SK.n==='1'?6:8,H=d.getHours()+d.getMinutes()/60,s=Math.max(6,Math.min(d.getHours()-(n<8?1:2),24-n)),lanes=[],mn=v?.5:.34,B=[],o='',i;
  function hr(t){var a=t.split(':');return+a[0]+a[1]/60;}
- L.forEach(function(x){var a=hr(x.t),b=Math.max(hr(endOf(x)),a+mn);if(b<=s||a>=s+n)return;for(var j=0;j<lanes.length;j++)if(lanes[j]<=a+.01)break;lanes[j]=b;B.push({x:x,a:Math.max(a,s),b:Math.min(b,s+n),j:j});});
+ L.forEach(function(x){var a=hr(x.t),b=Math.max(hr(endOf(x)),a+(!v&&n<8?Math.max(.5,.24*Math.min(4,x.n.replace(/ 식사$/,'').length)):mn));if(b<=s+.25||a>=s+n-.25)return;for(var j=0;j<lanes.length;j++)if(lanes[j]<=a+.01)break;lanes[j]=b;B.push({x:x,a:Math.max(a,s),b:Math.min(b,s+n),j:j});});
  var m=Math.max(1,lanes.length),p=function(h){return(h-s)/n*100;};
  for(i=0;i<n;i++)o+='<em style="'+(v?'top':'left')+':'+p(s+i)+'%">'+((s+i)%12||12)+'시</em>';
  B.forEach(function(q){var x=q.x,c=x===f&&isNow?' cur':x===f?' nxt':hr(endOf(x))<=H?' past':'',w=0,len=q.b-q.a;/* 다른 줄이 비어 있으면 끝까지 넓힌다 */for(i=q.j+1;i<m;i++){if(B.some(function(r){return r.j===i&&r.a<q.b&&r.b>q.a;}))break;w++;}
