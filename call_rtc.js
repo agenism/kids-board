@@ -14,7 +14,7 @@ var cRm=false;
  function okS(s){return typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);}
  function off(){gen++;clearTimeout(wT);if(pj){var q=pj;pj=null;try{q.destroy();}catch(e){}}ln=null;up=false;P={};}
  /* 지금 이 기기가 할 일: 태블릿이면 기다리고, 폰이면 태블릿을 찾는다 */
- function want(){if(!window.Peer||!window.crypto||!crypto.subtle||!window.RTCPeerConnection||DEMO)return'';var a=ls('kb-callkey'),b=ls('kb-callp');if(!cRm&&role==='board')return okS(a)?'t'+a:'';return(cRm||role)&&okS(b)?'p'+b:'';}
+ function want(){if(!window.Peer||!window.crypto||!crypto.subtle||!window.RTCPeerConnection||DEMO)return'';var a=ls('kb-callkey'),b=ls('kb-callp');/* 가족 보드를 컴퓨터 브라우저에서 태블릿 모양으로 열어 두면 진짜 태블릿 앱의 전화를 가로채므로, 그때는 폰처럼 붙는다 */if(!cRm&&role==='board'&&!(window.FAM&&!window.Native))return okS(a)?'t'+a:'';return(cRm||role)&&okS(b)?'p'+b:'';}
  function sync(){var w=want();if(w===mode+sec)return;off();mode=w.slice(0,1);sec=w.slice(1);key=null;if(!w){cStat();return;}var g=gen;wait=2;
   Promise.all([sha(sec+'|id'),sha(sec+'|key'),sha(sec+'|tok|'+mode+(mode==='p'?ph:''))]).then(function(r){return crypto.subtle.importKey('raw',r[1],'AES-GCM',false,['encrypt','decrypt']).then(function(k){if(g!==gen)return;key=k;base='kb'+hex(r[0]).slice(0,28);tok=hex(r[2]).slice(0,20);/* 새로고침해도 같은 이름을 바로 다시 쓰게 */myId=mode==='t'?base+'t':base+'p'+ph;conn();});}).catch(function(){});}
  /* 서로 찾기: PeerJS(peerjs.min.js, MIT). 폰이 태블릿에 글 통로를 하나 열어 두고, 모든 글은 그 위에 한 번 더 잠가서 보낸다 */
@@ -32,8 +32,8 @@ var cRm=false;
  function seal(ch,to,m){var iv=rnd(12);crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(myId+'>'+to)},key,new TextEncoder().encode(JSON.stringify({t:Date.now(),m:m}))).then(function(c){if(ch.open)ch.send({n:b6(iv),c:b6(new Uint8Array(c))});}).catch(function(){});}
  function got(ch,p){var f=ch.peer;if(!key||!p||typeof p.n!=='string'||typeof p.c!=='string'||p.c.length>9e4||seen[p.n])return;var r=mode==='t'?(f.indexOf(base+'p')===0?'edit':''):(f===base+'t'?'board':'');if(!r)return;var iv,c;try{iv=un(p.n);c=un(p.c);}catch(e){return;}
   crypto.subtle.decrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(f+'>'+myId)},key,c).then(function(b){var o=JSON.parse(new TextDecoder().decode(b)),n=Date.now();if(seen[p.n]||Math.abs(n-o.t)>6e5)return;seen[p.n]=n;for(var k in seen)if(n-seen[k]>13e5)delete seen[k];
-   var had=P[f];P[f]={r:r,at:n,c:ch};if(!had)cStat();if(o.m.k==='hi'){seal(ch,f,{k:'yo'});return;}if(o.m.k==='yo')return;if(o.m.k==='gone'){delete P[f];cStat();return;}cRecv(f,r,o.m);}).catch(function(){});}
- function hi(){if(mode==='p')send(base+'t',{k:'hi'});else for(var k in P)send(k,{k:'yo'});}
+   var had=P[f];/* 아이 폰인지 엄마 아빠 폰인지는 폰이 알려 준다 */if(mode==='t'){if(o.m.k==='hi'&&/^(edit|w|i)$/.test(o.m.r))r=o.m.r;else if(had)r=had.r;}P[f]={r:r,at:n,c:ch};if(!had)cStat();if(o.m.k==='hi'){seal(ch,f,{k:'yo'});return;}if(o.m.k==='yo')return;if(o.m.k==='gone'){delete P[f];cStat();return;}cRecv(f,r,o.m);}).catch(function(){});}
+ function hi(){if(mode==='p')send(base+'t',{k:'hi',r:!cRm&&(role==='w'||role==='i')?role:'edit'});else for(var k in P)send(k,{k:'yo'});}
  function wake(){if(!key)return;wait=2;if(!pj)conn();else if(pj.disconnected&&!pj.destroyed)try{pj.reconnect();}catch(e){}else if(ln&&ln.open)hi();else link();}
  document.addEventListener('visibilitychange',function(){if(!document.hidden)wake();});window.addEventListener('online',wake);
  /* ---------- 영상과 소리 ---------- */
