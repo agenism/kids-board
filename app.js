@@ -359,7 +359,7 @@ var keepV='';
 function keepS(m){var v=[tab,setT,ek,mo,window.EVT?evr+'|'+evc+'|'+evk:'',window.SCH?schW:'',window.GAME?sSub:'',quiz?1:0].join('/'),same=v===keepV,L=[];keepV=v;if(!same)return function(){};
  [].forEach.call(m.querySelectorAll('*'),function(e){if((e.scrollTop>0||e.scrollLeft>0)&&typeof e.className==='string'&&e.className){var q='.'+e.className.trim().split(/\s+/)[0];L.push([q,[].indexOf.call(m.querySelectorAll(q),e),e.scrollTop,e.scrollLeft]);}});var t=m.scrollTop;
  return function(){L.forEach(function(x){var e=m.querySelectorAll(x[0])[x[1]];if(e){e.scrollTop=x[2];e.scrollLeft=x[3];}});if(t)m.scrollTop=t;};}
-function render(){edSort();document.body.classList.toggle('slim',tab==='set'||tab==='skin'||tab==='story'||(tab==='quiz'&&!!quiz));document.body.classList.toggle('home',tab==='today');document.body.classList.toggle('mth',/^(month|school|evt|star)$/.test(tab));nav();topBar();var m=$('#main');m.className='v-'+tab+(quiz&&tab==='quiz'?' play':'');var keep=keepS(m);m.innerHTML={today:vToday,week:vWeek,month:vMonth,quiz:vQuiz,game:window.GAME&&vGame,call:window.CALL&&vCall,evt:window.EVT&&vEvt,school:window.SCH&&vSch,star:vStar,story:vStory,skin:vSkin,set:vSet}[tab]();snapRows();keep();}
+function render(){edSort();document.body.classList.toggle('slim',tab==='set'||tab==='skin'||tab==='story'||(tab==='quiz'&&!!quiz));document.body.classList.toggle('home',tab==='today');document.body.classList.toggle('mth',/^(month|school|evt|star|game|quiz)$/.test(tab));nav();topBar();var m=$('#main');m.className='v-'+tab+(quiz&&tab==='quiz'?' play':'');var keep=keepS(m);m.innerHTML={today:vToday,week:vWeek,month:vMonth,quiz:vQuiz,game:window.GAME&&vGame,call:window.CALL&&vCall,evt:window.EVT&&vEvt,school:window.SCH&&vSch,star:vStar,story:vStory,skin:vSkin,set:vSet}[tab]();snapRows();keep();}
 
 /* ---------- 우리 동네: 고른 지역 이름으로 네이버 검색을 연다 ---------- */
 var SIDO=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
@@ -519,7 +519,7 @@ function tick(){clk();goCount();check();bed();night();if(bedOn&&isN&&$('#modal')
   if(tab==='today'&&!cur)render();else if(tab!=="set")topBar();}
  rotate();
  if(quiz&&Date.now()-lastTouch>6e5){quiz=null;render();}}
-function size(){var w=innerWidth,h=innerHeight,nar=w<760||w<h;document.documentElement.style.fontSize=(nar?Math.min(w/39,15):Math.min(w/80,h/50))+'px';document.body.classList.toggle('nar',nar);}
+function size(){var w=innerWidth,h=innerHeight,nar=w<760||w<h,lo=!nar&&h<480;/* 폰을 눕혔을 때는 날씨 줄을 빼고 글씨를 키운다 */document.documentElement.style.fontSize=(nar?Math.min(w/39,15):Math.min(w/80,h/(lo?43:50)))+'px';document.body.classList.toggle('low',lo);document.body.classList.toggle('nar',nar);}
 if(window.CACT)(function(){for(var k in CACT)A[k]=CACT[k];})();
 /* 처음 온 사람: 소개, 구경하기, 설치 방법, 친구에게 알리기 */
 var LINK='https://agenism.github.io/kids-board/',MAKER='https://www.instagram.com/vibe.wani',DEMO=false;
