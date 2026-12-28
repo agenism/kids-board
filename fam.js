@@ -55,7 +55,8 @@ var FAM=null;
 var widT=0;function wid(){if(!window.Native||!Native.setWidget||DEMO||isNew||!role)return;clearTimeout(widT);widT=setTimeout(function(){try{var D={},i,t=ds(now());for(i=0;i<8;i++){var d=addD(now(),i),k=ds(d),c=null;S.kids.forEach(function(q){var x=schOf(q.id);if(!c&&x&&x.meal&&x.meal[k])c=x;});
  var L=S.kids.map(function(q){var a=items(q,d).filter(isAc).map(function(x){return[x.t,(+x.t.slice(0,2)<12?'오전 ':'오후 ')+kt(x.t).replace(/<[^>]*>/g,'').trim().replace(/^(오전|오후)\s*/,''),x.n];});return[q.name,a.map(function(x){return x[2]+' '+x[1].replace(/^(오전|오후)\s*/,'');}).join(', ')||'학원 없음',a];});
  D[k]={h:(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DOW[d.getDay()]+'요일',y:d.getDate()+'일 '+DOW[d.getDay()],k:L,m:c?c.meal[k].map(function(x){return x.split('|')[0];}).slice(0,6).join(', '):'',e:dayEv(d).slice(0,2).join(', ')};}
- var G=S.log[t]||{};Native.setWidget(JSON.stringify({d:D,day:t,st:S.kids.map(function(q){return S.stars[q.id];}),tot:S.kids.map(function(q){return q.ck.am.length+q.ck.pm.length+q.ck.ev.length;}),dn:S.kids.map(function(q){return Object.keys(G[q.id]||{}).filter(function(x){return x.indexOf('ck:')===0;}).length;})}));}catch(e){}},1500);}
+ var C=[],j,q;for(j=0;j<120&&C.length<4;j++){q=addD(now(),j);var L2=schEv(ds(q));if(L2.length)C.push([(q.getMonth()+1)+'/'+q.getDate()+' '+DOW[q.getDay()],L2.join(', ')]);}
+ var G=S.log[t]||{};Native.setWidget(JSON.stringify({d:D,sc:C,day:t,st:S.kids.map(function(q){return S.stars[q.id];}),tot:S.kids.map(function(q){return q.ck.am.length+q.ck.pm.length+q.ck.ev.length;}),dn:S.kids.map(function(q){return Object.keys(G[q.id]||{}).filter(function(x){return x.indexOf('ck:')===0;}).length;})}));}catch(e){}},1500);}
 /* 안드로이드 앱 껍데기(Native)와 잇기 */
 (function(){var N0=window.Native;if(!N0)return;
  var after=function(f){document.addEventListener('DOMContentLoaded',f);};
