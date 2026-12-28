@@ -1,5 +1,5 @@
 /* 화상영어: 만들어 낸 얼굴의 선생님(에이미) 영상과 미리 써 둔 대화로 영어 말하기를 한다. 살아 있는 AI가 답하는 것이 아니라 tutor_data.js의 갈래에서 고른다.
-   얼굴 tk/amy.bin: 영상 낱장 묶음 + 줄마다 목소리에 입 모양을 맞춰 고른 장면 차례(초당 24장). 앞 4바이트 머리말 길이, 머리말 {n 낱장 크기, idle 듣는 장면, l{줄 열쇠: 차례}}, 낱장 webp. 목소리 vo/tk.mp3와 TKV{열쇠:[시작,길이]}. 아이 말은 기기의 말 알아듣기로 글로 바꾸고 저장하지 않는다. log의 tk: 하루 한 번 별 5개 */
+   얼굴 tk/amy.json {f 영상 낱장(webp, base64), idle 듣는 장면, l{줄 열쇠: 목소리에 입 모양을 맞춰 고른 장면 차례, 초당 24장}}. 목소리 vo/tk.mp3와 TKV{열쇠:[시작,길이]}. 아이 말은 기기의 말 알아듣기로 글로 바꾸고 저장하지 않는다. log의 tk: 하루 한 번 별 5개 */
 var TK=null,TKN=5,TKM=12,tkKo=true;
 function tkRec(){var C=window.SpeechRecognition||window.webkitSpeechRecognition;if(window.Native&&Native.listen&&Native.version&&Native.version()>=11)return'app';return C?'web':'';}
 function tkOpen(){if(solo()||S.kids.length<2){tkStart((solo()?role:S.kids[0].id));return;}modal('<h2>누가 할까요?</h2><p>AI 선생님 에이미와 영어로 음식 이야기를 해요. 5분쯤 걸려요.</p><div class="fr">'+S.kids.map(function(k){return'<button class="big tkw k'+k.id+'" data-a="tkgo" data-x="'+k.id+'">'+esc(k.name)+'</button>';}).join('')+'</div><button class="big ghost" data-a="mx">닫기</button>');}
@@ -13,8 +13,8 @@ function tkStart(id){closeModal();tkStop(1);hush();var e=document.createElement(
 function tkStop(){var t=TK;if(!t)return;TK=null;clearInterval(t.iv);if(t.F){for(var k in t.F.c)if(t.F.c[k].m)t.F.c[k].m.close();t.F.c={};}if(t.au){t.au.onended=null;t.au.pause();}tkEar(t);if(t.s)t.s.getTracks().forEach(function(x){x.stop();});t.e.remove();lastTouch=Date.now();}
 /* 얼굴 그리기. tkV(줄)=그 줄을 말한다(t.au의 시각을 따라간다), tkV()=듣는다. 장면이 건너뛰는 곳은 넉 장에 걸쳐 섞는다 */
 var tkP=null;
-function tkFace(){if(!tkP)tkP=fetch('tk/amy.bin').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){var h=new DataView(b).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h))),o=4+h;j.o=j.n.map(function(n){var x=o;o+=n;return x;});j.b=b;j.c={};return j;}).catch(function(){tkP=null;return null;});return tkP;}
-function tkBmp(F,i){var c=F.c[i];if(!c){c=F.c[i]={t:0};createImageBitmap(new Blob([F.b.slice(F.o[i],F.o[i]+F.n[i])],{type:'image/webp'})).then(function(m){if(F.c[i]===c)c.m=m;else m.close();},function(){});}c.t=performance.now();return c.m;}
+function tkFace(){if(!tkP)tkP=fetch('tk/amy.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){j.c={};return j;}).catch(function(){tkP=null;return null;});return tkP;}
+function tkBmp(F,i){var c=F.c[i];if(!c){c=F.c[i]={t:0};createImageBitmap(new Blob([Uint8Array.from(atob(F.f[i]),function(x){return x.charCodeAt(0);})],{type:'image/webp'})).then(function(m){if(F.c[i]===c)c.m=m;else m.close();},function(){});}c.t=performance.now();return c.m;}
 function tkV(l){var t=TK;if(!t)return;var F=t.F,p=l&&F&&F.l[voKey(l)];if(l&&F&&!p)p=F.l[Object.keys(F.l)[7]];t.v=p?{p:tkSeq(p),t0:performance.now()}:null;}
 function tkSeq(b){if(typeof b!=='string')return b;var s=atob(b),a=[],i;for(i=0;i<s.length;i+=2)a.push(s.charCodeAt(i)|s.charCodeAt(i+1)<<8);return a;}
 function tkDraw(t){var cv=t.e.querySelector('.tkv canvas'),x=cv.getContext('2d'),old=document.createElement('canvas'),ox=old.getContext('2d'),F=t.F,at=-9,mix=9,li=0,dir=1,lt=0;old.width=cv.width;old.height=cv.height;
