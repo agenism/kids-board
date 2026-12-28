@@ -59,7 +59,7 @@ var cRm=false;
   need:function(){if(!window.RTCPeerConnection||!window.crypto||!crypto.subtle)return'<div class="ccd"><p>이 브라우저에서는 통화를 쓸 수 없어요. 크롬이나 사파리에서 열어 주세요.</p></div>';
    if(!cRm&&role==='board')return okS(ls('kb-callkey'))?'':'<div class="cg"><section class="ccd"><h3>폰과 연결하면 할 수 있어요</h3><p>폰과 태블릿으로 서로 얼굴 보며 이야기하기, 글 보내면 태블릿이 읽어 주기.</p><button class="big" data-a="ckey">폰 연결하기</button></section></div>';
    return okS(ls('kb-callp'))?'':'<div class="cg"><section class="ccd"><h3>태블릿과 연결해 주세요</h3><p>냉장고 태블릿 맨 위의 전화 단추를 누르고 「폰 연결하기」를 누르고, 나온 QR을 이 폰의 카메라로 비추면 돼요.</p></section></div>';},
-  host:function(){return'<div class="fr"><button class="mid" data-a="cqr">다른 폰 연결하기</button><button class="mid" data-a="cnew">연결 모두 끊기</button></div>';}};
+  host:function(){return window.FAM?'':'<div class="fr"><button class="mid" data-a="cqr">다른 폰 연결하기</button><button class="mid" data-a="cnew">연결 모두 끊기</button></div>';}};
  function qr(){var L=(window.KBL||LINK)+'#call='+ls('kb-callkey');modal('<div class="evm"><div><h2>폰 연결하기</h2><p>엄마 아빠 폰 카메라로 비추고 열면 끝이에요. 그 화면을 홈 화면에 추가해 두면 편해요.</p><p class="hint">이 QR이 있으면 누구나 이 태블릿에 전화할 수 있어요. 가족에게만 보여 주세요. 잘못 보여 줬다면 「연결 모두 끊기」를 누르세요.</p></div><div class="qr">'+evQR(L)+'<small>카메라로 비추면 열려요</small></div></div><button class="big ghost" data-a="mx">닫기</button>');}
  CACT.ckey=function(){needPin(function(){if(!okS(ls('kb-callkey')))ls('kb-callkey',hex(rnd(20)));sync();render();qr();});};
  CACT.cqr=function(){needPin(qr);};
