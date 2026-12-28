@@ -63,7 +63,7 @@ function cRedraw(){if(window.cRm)cRmDraw();else if(role&&tab==='call'&&!CS&&!$('
 function cStat(){var k=cPeers().map(function(p){return p.id+p.role;}).join()+(CN?CN.up():'');if(cStat.k!==k){cStat.k=k;cRedraw();if(role&&$('.cbt'))$('.cbt').outerHTML=cBtn();}}
 /* 맨 위 작은 전화 단추. 지금 걸 수 있으면 초록 점 */
 function cBtn(){var n=cPeers().length;return'<button class="cbt'+(tab==='call'?' on':'')+'" data-a="tab" data-x="call" aria-label="통화'+(n?', 지금 연결돼요':'')+'"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>'+(n?'<i></i>':'')+'</button>';}
-function vCall(){var bd=role==='board',P=cPeers(),h='<div class="cv"><div class="bar"><h2>통화</h2>'+(CN&&CN.top?CN.top():'')+'</div>'+(window.TKF?'<section class="ccd tkcd"><div><b>화상영어</b><p>AI 선생님 에이미와 영어로 이야기해요. 하루 한 번 별 5개</p></div><button class="mid" data-a="tk">시작하기</button></section>':'');
+function vCall(){var bd=role==='board',P=cPeers(),h='<div class="cv"><div class="bar"><h2>통화</h2>'+(CN&&CN.top?CN.top():'')+'</div>';
  if(!CN)return h+(window.cNone?cNone():'<div class="ccd"><p>지금은 통화에 연결할 수 없어요. 잠시 뒤 다시 열어 주세요.</p></div>')+'</div>';
  if(CN.need){var q=CN.need();if(q)return h+q+'</div>';}
  var mine=bd?P:P.slice().sort(function(a,b){return(b.role==='board')-(a.role==='board');});
