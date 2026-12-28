@@ -18,4 +18,4 @@
 - 날씨: MET Norway (CC BY 4.0)
 - 통화 연결: [PeerJS](https://peerjs.com) (MIT)와 그 무료 연결 서버
 
-만든 사람: [@vibe.wani](https://www.instagram.com/vibe.wani) 두 아이 아빠의 AI 제작소
+만든이: 배재억 [@vibe.wani](https://www.instagram.com/vibe.wani) 두 아이 아빠의 AI 제작소
