@@ -3,8 +3,8 @@
    열쇠: 태블릿은 localStorage kb-callkey, 폰은 kb-callp. 태블릿에서 QR을 새로 만들면 예전 폰은 끊어진다 */
 var cRm=false;
 (function(){
- var URLW=window.KBWS||'wss://0.peerjs.com/peerjs',ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}];
- var ws=null,up=false,mode='',sec='',key=null,base='',myId='',tok='',wait=2,wT=0,P={},seen={},gen=0,hbT=0,hiT=0;
+ var ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}];
+ var pj=null,up=false,mode='',sec='',key=null,base='',myId='',wait=2,wT=0,P={},seen={},gen=0,hiT=0,ln=null,lnT=0;
  var ph=hex(rnd(5));
  function rnd(n){return crypto.getRandomValues(new Uint8Array(n));}
  function hex(u){return Array.prototype.map.call(u,function(b){return('0'+b.toString(16)).slice(-2);}).join('');}
@@ -12,23 +12,30 @@ var cRm=false;
  function un(t){var b=atob(t),u=new Uint8Array(b.length),i;for(i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
  function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return new Uint8Array(b);});}
  function okS(s){return typeof s==='string'&&/^[0-9a-f]{40}$/.test(s);}
- function off(){gen++;clearTimeout(wT);if(ws){var w=ws;ws=null;w.onclose=w.onmessage=w.onopen=w.onerror=null;try{w.close();}catch(e){}}up=false;P={};}
+ function off(){gen++;clearTimeout(wT);if(pj){var q=pj;pj=null;try{q.destroy();}catch(e){}}ln=null;up=false;P={};}
  /* 지금 이 기기가 할 일: 태블릿이면 기다리고, 폰이면 태블릿을 찾는다 */
- function want(){if(!window.WebSocket||!window.crypto||!crypto.subtle||!window.RTCPeerConnection||DEMO)return'';var a=ls('kb-callkey'),b=ls('kb-callp');if(!cRm&&role==='board')return okS(a)?'t'+a:'';return(cRm||role)&&okS(b)?'p'+b:'';}
+ function want(){if(!window.Peer||!window.crypto||!crypto.subtle||!window.RTCPeerConnection||DEMO)return'';var a=ls('kb-callkey'),b=ls('kb-callp');if(!cRm&&role==='board')return okS(a)?'t'+a:'';return(cRm||role)&&okS(b)?'p'+b:'';}
  function sync(){var w=want();if(w===mode+sec)return;off();mode=w.slice(0,1);sec=w.slice(1);key=null;if(!w){cStat();return;}var g=gen;wait=2;
-  Promise.all([sha(sec+'|id'),sha(sec+'|key'),sha(sec+'|tok|'+mode+(mode==='p'?ph:''))]).then(function(r){return crypto.subtle.importKey('raw',r[1],'AES-GCM',false,['encrypt','decrypt']).then(function(k){if(g!==gen)return;key=k;base='kb'+hex(r[0]).slice(0,28);tok=hex(r[2]).slice(0,16);myId=mode==='t'?base+'t':base+'p'+ph;conn();});}).catch(function(){});}
- function conn(){var g=gen;clearTimeout(wT);if(!key||ws)return;var w;try{w=new WebSocket(URLW+'?key=peerjs&id='+myId+'&token='+tok+'&version=1.5.5');}catch(e){again();return;}ws=w;
-  w.onmessage=function(e){var m;try{m=JSON.parse(e.data);}catch(x){return;}if(m.type==='OPEN'){up=true;wait=2;hi();cStat();}else if(m.type==='OFFER')got(m);else if(m.type==='ID-TAKEN'||m.type==='ERROR'){try{w.close();}catch(x){}}};
-  w.onclose=function(){if(ws===w){ws=null;up=false;cStat();if(g===gen)again();}};w.onerror=function(){};}
+  Promise.all([sha(sec+'|id'),sha(sec+'|key')]).then(function(r){return crypto.subtle.importKey('raw',r[1],'AES-GCM',false,['encrypt','decrypt']).then(function(k){if(g!==gen)return;key=k;base='kb'+hex(r[0]).slice(0,28);myId=mode==='t'?base+'t':base+'p'+ph;conn();});}).catch(function(){});}
+ /* 서로 찾기: PeerJS(peerjs.min.js, MIT). 폰이 태블릿에 글 통로를 하나 열어 두고, 모든 글은 그 위에 한 번 더 잠가서 보낸다 */
+ function conn(){var g=gen,q;clearTimeout(wT);if(!key||pj)return;try{q=pj=new Peer(myId,Object.assign({debug:0,config:{iceServers:ICE}},window.KBPS||{}));}catch(e){pj=null;again();return;}
+  q.on('open',function(){if(pj!==q)return;up=true;wait=2;link();cStat();});
+  q.on('connection',function(c){if(pj!==q||mode!=='t'||c.peer.indexOf(base+'p')!==0){c.close();return;}wire(c);});
+  q.on('disconnected',function(){if(pj!==q||q.destroyed)return;up=false;cStat();setTimeout(function(){if(pj===q&&!q.destroyed&&q.disconnected)try{q.reconnect();}catch(e){}},wait*1e3);wait=Math.min(60,wait*2);});
+  q.on('error',function(e){if(pj!==q)return;if(e.type==='peer-unavailable'){ln=null;return;}if(q.destroyed||/unavailable-id|invalid|ssl|browser/.test(e.type)){pj=null;up=false;try{q.destroy();}catch(x){}cStat();if(g===gen)again();}});}
+ function wire(c){c.on('data',function(d){got(c,d);});c.on('open',function(){if(mode==='p')hi();});var end=function(){if(ln===c)ln=null;if(P[c.peer]&&P[c.peer].c===c){delete P[c.peer];cStat();}};c.on('close',end);c.on('error',end);}
+ /* 폰: 태블릿을 찾는다. 꺼져 있으면 20초마다 다시 */
+ function link(){if(mode!=='p'||!pj||!up||document.hidden&&!CS)return;if(ln&&(ln.open||Date.now()-lnT<15e3))return;if(ln)try{ln.close();}catch(e){}lnT=Date.now();ln=pj.connect(base+'t',{reliable:true});if(ln)wire(ln);}
  function again(){clearTimeout(wT);wT=setTimeout(conn,wait*1e3);wait=Math.min(60,wait*2);}
- function raw(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
- function send(to,m){if(!key||!up)return;var iv=rnd(12);crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(myId+'>'+to)},key,new TextEncoder().encode(JSON.stringify({t:Date.now(),m:m}))).then(function(c){raw({type:'OFFER',dst:to,payload:{n:b6(iv),c:b6(new Uint8Array(c))}});},function(){});}
- function got(w){var p=w.payload,f=String(w.src||'');if(!key||!p||typeof p.n!=='string'||typeof p.c!=='string'||p.c.length>9e4||seen[p.n])return;var r=mode==='t'?(f.indexOf(base+'p')===0?'edit':''):(f===base+'t'?'board':'');if(!r)return;var iv,c;try{iv=un(p.n);c=un(p.c);}catch(e){return;}
+ function chan(to){return mode==='p'?ln:P[to]&&P[to].c;}
+ function send(to,m){var ch=chan(to);if(!key||!ch||!ch.open)return;seal(ch,to,m);}
+ function seal(ch,to,m){var iv=rnd(12);crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(myId+'>'+to)},key,new TextEncoder().encode(JSON.stringify({t:Date.now(),m:m}))).then(function(c){if(ch.open)ch.send({n:b6(iv),c:b6(new Uint8Array(c))});}).catch(function(){});}
+ function got(ch,p){var f=ch.peer;if(!key||!p||typeof p.n!=='string'||typeof p.c!=='string'||p.c.length>9e4||seen[p.n])return;var r=mode==='t'?(f.indexOf(base+'p')===0?'edit':''):(f===base+'t'?'board':'');if(!r)return;var iv,c;try{iv=un(p.n);c=un(p.c);}catch(e){return;}
   crypto.subtle.decrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(f+'>'+myId)},key,c).then(function(b){var o=JSON.parse(new TextDecoder().decode(b)),n=Date.now();if(seen[p.n]||Math.abs(n-o.t)>6e5)return;seen[p.n]=n;for(var k in seen)if(n-seen[k]>13e5)delete seen[k];
-   var had=P[f];P[f]={r:r,at:n};if(!had)cStat();if(o.m.k==='hi'){send(f,{k:'yo'});return;}if(o.m.k==='yo')return;if(o.m.k==='gone'){delete P[f];cStat();return;}cRecv(f,r,o.m);}).catch(function(){});}
+   var had=P[f];P[f]={r:r,at:n,c:ch};if(!had)cStat();if(o.m.k==='hi'){seal(ch,f,{k:'yo'});return;}if(o.m.k==='yo')return;if(o.m.k==='gone'){delete P[f];cStat();return;}cRecv(f,r,o.m);}).catch(function(){});}
  function hi(){if(mode==='p')send(base+'t',{k:'hi'});else for(var k in P)send(k,{k:'yo'});}
- document.addEventListener('visibilitychange',function(){if(document.hidden||!key)return;wait=2;if(ws)hi();else conn();});
- window.addEventListener('online',function(){wait=2;if(key&&!ws)conn();});
+ function wake(){if(!key)return;wait=2;if(!pj)conn();else if(pj.disconnected&&!pj.destroyed)try{pj.reconnect();}catch(e){}else if(ln&&ln.open)hi();else link();}
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)wake();});window.addEventListener('online',wake);
  /* ---------- 영상과 소리 ---------- */
  function pcOf(s){var pc=s.pc=new RTCPeerConnection({iceServers:ICE});s.q=s.q0||[];s.rs=new MediaStream();var v=document.createElement('video');v.autoplay=true;v.setAttribute('playsinline','');v.srcObject=s.rs;s.rv=v;cShow(v);
   v.addEventListener('playing',function(){see();});v.addEventListener('resize',see);function see(){if(CS===s&&v.videoWidth&&!s.seen){s.seen=1;cInfo();}}
@@ -47,7 +54,7 @@ var cRm=false;
   stop:function(s){clearTimeout(s.cT);if(s.pc){s.pc.onconnectionstatechange=null;s.pc.close();}if(s.rv)s.rv.srcObject=null;},
   tracks:function(s){var t=trk(s,'video');if(s.txvideo)s.txvideo.replaceTrack(t);},
   alive:function(s){return!!s.pc&&s.pc.connectionState==='connected';},
-  tick:function(){sync();var n=Date.now();if(up&&n-hbT>15e3){hbT=n;raw({type:'HEARTBEAT'});}if(up&&n-hiT>2e4){hiT=n;hi();}cStat();},
+  tick:function(){sync();var n=Date.now();if(n-hiT>2e4){hiT=n;hi();link();}cStat();},
   /* 연결 전 안내 */
   need:function(){if(!window.RTCPeerConnection||!window.crypto||!crypto.subtle)return'<div class="ccd"><p>이 브라우저에서는 통화를 쓸 수 없어요. 크롬이나 사파리에서 열어 주세요.</p></div>';
    if(!cRm&&role==='board')return okS(ls('kb-callkey'))?'':'<div class="cg"><section class="ccd"><h3>폰과 연결하면 할 수 있어요</h3><p>폰에서 태블릿 카메라로 아이를 보며 스피커로 말하기, 서로 영상통화하기, 글 보내면 태블릿이 읽어 주기.</p><button class="big" data-a="ckey">폰 연결하기</button></section></div>';
